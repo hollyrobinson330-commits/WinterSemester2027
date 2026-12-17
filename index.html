@@ -804,7 +804,7 @@
         const checklist = subtasks.length ? '<div class="subtask-list">' + subtasks.map(function (task) {
           return '<button class="subtask-toggle ' + (task.done ? "done" : "") + '" data-subtask-id="' + escapeHtml(task.id) + '" aria-pressed="' + Boolean(task.done) + '"><span class="subtask-check">' + (task.done ? "✓" : "") + '</span><span class="subtask-label">' + escapeHtml(task.text) + '</span></button>';
         }).join("") + '</div>' : "";
-        return '<article class="assignment-card ' + (a.done ? "is-done" : "") + '" data-id="' + escapeHtml(a.id) + '"><button class="check-button ' + (a.done ? "checked" : "") + '" data-action="toggle" aria-label="' + (a.done ? "Mark incomplete" : "Mark complete") + '">' + (a.done ? "✓" : "") + '</button><i class="course-dot" style="background:' + (course ? escapeHtml(course.color) : "#c58069") + '"></i><div class="assignment-main"><strong>' + escapeHtml(a.title) + '</strong><div class="assignment-meta"><span class="assignment-type">' + escapeHtml(assignmentTypeLabel(a.type)) + '</span>' + meta + (a.description ? '<span title="' + escapeHtml(a.description) + '">Details</span>' : "") + '</div>' + checklist + '</div><span class="importance ' + escapeHtml(a.importance || "medium") + '">' + escapeHtml(a.importance || "medium") + '</span><div class="assignment-actions">' + focusAction + '<button class="small-action" data-action="edit" aria-label="Edit assignment" title="Edit">✎</button><button class="small-action" data-action="delete" aria-label="Delete assignment" title="Delete">×</button></div></article>';
+        return '<article class="assignment-card ' + (a.done ? "is-done" : "") + '" data-id="' + escapeHtml(a.id) + '"><button class="check-button ' + (a.done ? "checked" : "") + '" data-action="toggle" aria-label="' + (a.done ? "Mark incomplete" : "Mark complete") + '">' + (a.done ? "✓" : "") + '</button><i class="course-dot" style="background:' + (course ? escapeHtml(course.color) : "#c58069") + '"></i><div class="assignment-main"><strong>' + escapeHtml(a.title) + '</strong><div class="assignment-meta"><span class="assignment-type">' + escapeHtml(assignmentTypeLabel(a.type)) + '</span>' + meta + (a.description ? '<span title="' + escapeHtml(a.description) + '">Details</span>' : "") + '</div>' + checklist + '</div><span class="importance ' + escapeHtml(a.importance || "medium") + '">' + escapeHtml(a.importance || "medium") + '</span><div class="assignment-actions">' + focusAction + '<button class="small-action" data-action="duplicate" aria-label="Duplicate assignment" title="Duplicate">⧉</button><button class="small-action" data-action="edit" aria-label="Edit assignment" title="Edit">✎</button><button class="small-action" data-action="delete" aria-label="Delete assignment" title="Delete">×</button></div></article>';
       }
       function bindAssignmentActions(container) {
         container.querySelectorAll(".assignment-card").forEach(function (card) {
@@ -827,6 +827,9 @@
               showToast(assignment.done ? "Assignment marked complete." : "Assignment reopened.");
             } else if (action.dataset.action === "focus") {
               startAssignmentFocus(assignment.id);
+            } else if (action.dataset.action === "duplicate") {
+              const copy = Object.assign({}, assignment, { done: false, score: "", focusMinutes: 0 });
+              openModal("assignment", copy, true);
             } else if (action.dataset.action === "edit") openModal("assignment", assignment);
             else if (action.dataset.action === "delete") confirmDelete("assignment", assignment.id, assignment.title);
           });
@@ -915,14 +918,14 @@
           card.querySelector("[data-file-input]").addEventListener("change", function (event) { attachFiles(course, event.target.files); event.target.value = ""; });
         });
       }
-      function openModal(type, item) {
-        editing = item ? { type: type, id: item.id } : null;
+      function openModal(type, item, duplicate) {
+        editing = item && !duplicate ? { type: type, id: item.id } : null;
         const form = document.getElementById("modal-form");
         const title = document.getElementById("modal-title");
         const description = document.getElementById("modal-description");
         if (type === "assignment") {
-          title.textContent = item ? "Edit assignment" : "Add an assignment";
-          description.textContent = "Add course, type, due date, score, and estimated time.";
+          title.textContent = duplicate ? "Duplicate assignment" : item ? "Edit assignment" : "Add an assignment";
+          description.textContent = duplicate ? "Review the copied details, update the due date, and save as a new assignment." : "Add course, type, due date, score, and estimated time.";
           const courseOptions = state.courses.map(function (c) { return '<option value="' + escapeHtml(c.id) + '"' + (item && item.courseId === c.id ? " selected" : "") + '>' + escapeHtml(c.name) + '</option>'; }).join("");
           const typeOptions = assignmentTypes.map(function (type) { return '<option value="' + type + '">' + escapeHtml(assignmentTypeLabel(type)) + '</option>'; }).join("");
           const checklistText = item && Array.isArray(item.subtasks) ? item.subtasks.map(function (task) { return task.text; }).join("\n") : "";
