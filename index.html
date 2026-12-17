@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6eee7">
+  <title>Daybook — Semester organizer</title>
+  <style>
+    :root {
+      --paper: #f7f2eb;
+      --paper-deep: #eee5db;
+      --card: #fffdf9;
+      --sidebar-surface: #f1e8df;
+      --ink: #342d2a;
+      --muted: #827770;
+      --line: #e8ded4;
+      --rosewood: #794b4c;
+      --rosewood-dark: #5e393a;
+      --accent-foreground: #ffffff;
+      --peach: #e6a184;
+      --peach-soft: #f7e6dc;
+      --dawn: #f1d8c6;
+      --steel: #87949a;
+      --sage: #8b9b86;
+      --gold: #c49355;
+      --shadow: 0 16px 42px rgba(67, 48, 41, .08);
+      --radius: 18px;
+      --font: "Aptos", "Segoe UI", "Helvetica Neue", sans-serif;
+      --sidebar-width: 248px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--paper); font-family: var(--font); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { position: relative; width: var(--sidebar-width); flex: 0 0 var(--sidebar-width); padding: 28px 18px 22px; background: var(--sidebar-surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+    .sidebar-resize { position: absolute; z-index: 2; top: 0; right: -5px; bottom: 0; width: 10px; padding: 0; border: 0; background: transparent; cursor: col-resize; touch-action: none; }
+    .sidebar-resize:after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; background: transparent; transition: background .15s ease; }
+    .sidebar-resize:hover:after, .sidebar-resize:focus-visible:after, .sidebar-resize.dragging:after { background: var(--rosewood); }
+    .brand { display: flex; gap: 12px; align-items: center; padding: 0 12px; margin-bottom: 38px; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; color: var(--accent-foreground); background: var(--rosewood); font-family: var(--font); font-weight: 700; font-size: 24px; box-shadow: 0 5px 12px #794b4c33; }
+    .brand-name { font: 650 19px var(--font); letter-spacing: -.3px; }
+    .brand-sub { color: var(--muted); font-size: 10px; letter-spacing: 1.7px; text-transform: uppercase; margin-top: 3px; }
+    .nav-label { padding: 0 12px; color: #a1948a; font-size: 10px; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase; margin-bottom: 10px; }
+    .nav { display: grid; gap: 5px; }
+    .nav-button { border: 0; border-radius: 11px; padding: 11px 12px; color: #756a63; text-align: left; background: transparent; display: flex; gap: 12px; align-items: center; font-size: 13px; transition: .18s ease; }
+    .nav-button:hover { background: #fff9f3; color: var(--rosewood); }
+    .nav-button.active { color: var(--rosewood-dark); background: #fffaf5; box-shadow: 0 3px 12px #6041380d; font-weight: 650; }
+    .nav-icon { width: 18px; text-align: center; font-size: 16px; }
+    .nav-count { margin-left: auto; min-width: 22px; text-align: center; font-size: 10px; border-radius: 20px; padding: 3px 6px; background: #e8ddd3; color: var(--muted); }
+    .sidebar-spacer { flex: 1; }
+    .semester-card { padding: 15px; border-radius: 14px; background: #e7d4c8; margin: 18px 2px 14px; }
+    .semester-card .eyebrow { color: #896f62; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
+    .semester-card strong { display: block; font: 600 14px var(--font); margin: 6px 0 6px; }
+    .semester-card p { color: #7d6a5e; font-size: 11px; line-height: 1.5; margin: 0; }
+    .sidebar-footer { color: #9c8e84; font-size: 10px; padding: 4px 12px; }
+    .main { flex: 1; min-width: 0; padding: 28px clamp(20px, 4vw, 58px) 55px; max-width: 1600px; margin: 0 auto; width: 100%; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 30px; }
+    .mobile-brand { display: none; }
+    .date-greeting { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+    .page-title { font: 600 clamp(25px, 3vw, 32px) var(--font); letter-spacing: -.7px; margin: 0; }
+    .page-title em { color: var(--rosewood); font-style: normal; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .icon-button, .quiet-button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 11px; padding: 10px 12px; }
+    .icon-button:hover, .quiet-button:hover { border-color: #c9aaa0; }
+    .primary-button { border: 0; border-radius: 11px; color: var(--accent-foreground); background: var(--rosewood); padding: 11px 16px; font-weight: 600; font-size: 12px; box-shadow: 0 5px 12px #794b4c26; transition: .18s ease; }
+    .primary-button:hover { background: var(--rosewood-dark); transform: translateY(-1px); }
+    .secondary-button { border: 1px solid var(--line); border-radius: 10px; color: var(--rosewood); background: var(--card); padding: 9px 13px; font-size: 12px; font-weight: 600; }
+    .secondary-button:hover { border-color: var(--rosewood); }
+    .page-view { display: none; animation: appear .22s ease; }
+    .page-view.active { display: block; }
+    @keyframes appear { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin: 28px 0 14px; }
+    .section-heading h2 { font: 600 18px var(--font); margin: 0; }
+    .section-heading p { color: var(--muted); font-size: 12px; margin: 5px 0 0; }
+    .card { background: var(--card); border: 1px solid #eee6de; border-radius: var(--radius); box-shadow: var(--shadow); }
+    .welcome-banner { padding: 27px 30px; min-height: 165px; position: relative; overflow: hidden; background: var(--rosewood); color: var(--accent-foreground); border-radius: 22px; display: flex; align-items: center; }
+    .welcome-copy { position: relative; z-index: 1; max-width: 570px; }
+    .welcome-kicker { color: var(--accent-foreground); opacity: .84; text-transform: uppercase; font-size: 10px; letter-spacing: 1.8px; font-weight: 700; }
+    .welcome-banner h2 { font: 600 clamp(23px, 3vw, 30px) var(--font); margin: 9px 0 7px; }
+    .welcome-banner p { color: var(--accent-foreground); opacity: .84; font-size: 12px; margin: 0; line-height: 1.6; }
+    .banner-cta { margin-top: 16px; color: var(--rosewood-dark); background: #fff7f0; border: 0; border-radius: 9px; padding: 9px 13px; font-size: 11px; font-weight: 700; }
+    .banner-cta:hover { background: white; }
+    .quote-card { margin-top: 13px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; }
+    .quote-mark { color: var(--peach); font-size: 27px; font-weight: 700; line-height: 1; }
+    .quote-content { min-width: 0; }
+    .quote-label { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .quote-text { color: var(--ink); font-size: 12px; line-height: 1.5; }
+    .quote-author { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 17px 0 24px; }
+    .stat-card { min-height: 103px; padding: 17px 18px; position: relative; overflow: hidden; }
+    .stat-label { color: var(--muted); font-size: 11px; }
+    .stat-value { display: block; font: 600 27px var(--font); margin-top: 8px; }
+    .stat-note { color: #998a80; font-size: 10px; margin-top: 4px; }
+    .stat-decoration { position: absolute; right: 15px; top: 17px; color: #b38373; opacity: .65; font-size: 19px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .85fr); gap: 16px; }
+    .panel { padding: 20px; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+    .panel-title h3 { font: 600 16px var(--font); margin: 0; }
+    .text-link { border: 0; background: transparent; color: var(--rosewood); font-size: 11px; font-weight: 650; padding: 4px; }
+    .text-link:hover { text-decoration: underline; }
+    .assignment-list, .event-list { display: grid; gap: 8px; }
+    .assignment-row { display: flex; align-items: center; gap: 12px; padding: 11px 10px; background: #fcf8f3; border-radius: 11px; min-width: 0; }
+    .assignment-row:hover { background: #f7eee7; }
+    .course-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+    .assignment-info { min-width: 0; flex: 1; }
+    .assignment-info strong { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .assignment-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .due-label { white-space: nowrap; font-size: 10px; color: var(--rosewood); font-weight: 650; }
+    .due-label.overdue { color: #a74d46; }
+    .focus-row-button { border: 0; border-radius: 7px; padding: 6px 8px; background: #f2e7df; color: var(--rosewood-dark); font-size: 10px; font-weight: 650; white-space: nowrap; }
+    .focus-row-button:hover { background: #ead8cc; }
+    .mini-event { display: flex; gap: 11px; align-items: center; padding: 11px 8px; border-bottom: 1px solid #f0e9e2; }
+    .mini-event:last-child { border-bottom: 0; }
+    .event-time { color: var(--rosewood); font-size: 10px; font-weight: 700; min-width: 58px; }
+    .event-info strong { display: block; font-size: 11px; }
+    .event-info span { color: var(--muted); font-size: 10px; display: block; margin-top: 3px; }
+    .event-info { min-width: 0; flex: 1; }
+    .event-actions { display: flex; gap: 2px; opacity: .48; }
+    .mini-event:hover .event-actions, .event-actions:focus-within { opacity: 1; }
+    .event-actions button { border: 0; background: transparent; color: #9a8b81; padding: 5px; font-size: 12px; }
+    .event-actions button:hover { color: var(--rosewood); }
+    .empty-state { color: var(--muted); text-align: center; padding: 25px 14px; font-size: 12px; line-height: 1.6; }
+    .empty-state .empty-icon { font-size: 24px; display: block; margin-bottom: 7px; }
+    .progress-card { padding: 20px; margin-top: 16px; }
+    .progress-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .progress-top strong { font: 600 15px var(--font); }
+    .progress-top span { color: var(--muted); font-size: 10px; }
+    .progress-track { height: 7px; border-radius: 8px; background: #eee6de; margin-top: 15px; overflow: hidden; }
+    .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, var(--peach), var(--rosewood)); border-radius: 8px; transition: width .3s ease; }
+    .video-section { margin-top: 25px; }
+    .video-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px; margin-bottom: 13px; }
+    .video-section-heading h2 { font: 600 18px var(--font); margin: 0; }
+    .video-section-heading p { color: var(--muted); font-size: 12px; margin: 5px 0 0; }
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 15px; }
+    .video-grid.single { grid-template-columns: minmax(0, 760px); justify-content: center; }
+    .video-card { min-width: 0; overflow: hidden; }
+    .video-card-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+    .video-card-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+    .video-cadence { padding: 4px 8px; border-radius: 20px; color: #70534d; background: #f4e8df; font-size: 9px; font-weight: 650; }
+    .video-frame { position: relative; aspect-ratio: 16 / 9; background: #211b19; }
+    .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .video-card-footer { display: flex; justify-content: flex-end; gap: 6px; padding: 7px 12px; }
+    .video-card-footer button, .video-card-footer a { border: 0; background: transparent; color: #8d7e75; padding: 5px 7px; font-size: 10px; text-decoration: none; }
+    .video-card-footer button:hover, .video-card-footer a:hover { color: var(--rosewood); }
+    .calendar-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .month-nav { display: flex; align-items: center; gap: 9px; }
+    .month-nav h2 { min-width: 185px; text-align: center; font: 600 19px var(--font); margin: 0; }
+    .arrow-button { border: 1px solid var(--line); width: 32px; height: 32px; border-radius: 9px; background: var(--card); color: var(--ink); }
+    .calendar-legend { display: flex; gap: 14px; align-items: center; color: var(--muted); font-size: 10px; }
+    .legend-item { display: inline-flex; gap: 6px; align-items: center; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); overflow: hidden; }
+    .calendar-card { overflow: hidden; }
+    .weekday { padding: 12px 9px; color: #96877c; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid var(--line); text-align: right; }
+    .calendar-day { min-height: 113px; padding: 8px; border-right: 1px solid #efe8e0; border-bottom: 1px solid #efe8e0; background: #fffdf9; cursor: pointer; transition: background .12s; }
+    .calendar-day:hover { background: #fff7f0; }
+    .calendar-day:nth-child(7n) { border-right: 0; }
+    .calendar-day.outside { background: #faf7f2; color: #bcb1a8; }
+    .calendar-day.today { background: #fff7f1; }
+    .day-number { display: inline-grid; place-items: center; width: 24px; height: 24px; font-size: 11px; border-radius: 50%; }
+    .today .day-number { background: var(--rosewood); color: var(--accent-foreground); }
+    .day-items { display: grid; gap: 4px; margin-top: 5px; }
+    .day-chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 5px; border-radius: 5px; background: #f2e3d9; color: #754d46; font-size: 9px; line-height: 1.3; }
+    .day-chip.event { background: #e4e9e9; color: #56696e; }
+    .day-chip.done { opacity: .58; text-decoration: line-through; }
+    .calendar-more { color: var(--muted); font-size: 9px; padding: 2px 4px; }
+    .toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .field-control { border: 1px solid var(--line); border-radius: 9px; background: var(--card); padding: 9px 11px; color: var(--ink); font-size: 11px; }
+    .search-control { width: min(230px, 45vw); }
+    .assignment-controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+    .view-toggle { background: #eee6de; border-radius: 10px; padding: 3px; display: flex; gap: 2px; }
+    .toggle-option { border: 0; background: transparent; color: var(--muted); border-radius: 7px; padding: 7px 10px; font-size: 10px; }
+    .toggle-option.active { color: var(--rosewood-dark); background: #fffdf9; box-shadow: 0 2px 5px #44352a0e; font-weight: 650; }
+    .assignment-group { margin-bottom: 18px; }
+    .group-heading { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #84766e; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .group-count { color: #aa9d92; font-weight: 500; }
+    .assignment-card { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid #eee6de; background: var(--card); border-radius: 12px; margin-bottom: 7px; }
+    .assignment-card.is-done { opacity: .62; }
+    .check-button { width: 20px; height: 20px; border: 1.5px solid #c9b9ac; color: white; background: transparent; border-radius: 50%; flex: 0 0 20px; padding: 0; font-size: 11px; }
+    .check-button.checked { border-color: var(--sage); background: var(--sage); }
+    .assignment-main { min-width: 0; flex: 1; }
+    .assignment-main strong { font-size: 12px; display: block; }
+    .is-done .assignment-main strong { text-decoration: line-through; }
+    .assignment-meta { display: flex; flex-wrap: wrap; gap: 7px 13px; color: var(--muted); font-size: 10px; margin-top: 6px; }
+    .assignment-type { display: inline-flex; align-items: center; padding: 4px 7px; border-radius: 6px; color: #70534d; background: #f4e8df; font-size: 9px; font-weight: 650; text-transform: capitalize; }
+    .subtask-list { display: grid; gap: 4px; margin-top: 9px; }
+    .subtask-toggle { display: flex; align-items: center; gap: 7px; width: fit-content; max-width: 100%; padding: 2px 0; border: 0; background: transparent; color: #756a63; text-align: left; font-size: 10px; }
+    .subtask-toggle:hover { color: var(--rosewood); }
+    .subtask-check { display: inline-grid; place-items: center; width: 14px; height: 14px; flex: 0 0 14px; border: 1px solid #c9b9ac; border-radius: 4px; color: white; font-size: 9px; }
+    .subtask-toggle.done .subtask-check { border-color: var(--sage); background: var(--sage); }
+    .subtask-toggle.done .subtask-label { text-decoration: line-through; color: #a0948b; }
+    .assignment-actions { display: flex; align-items: center; gap: 6px; }
+    .importance { padding: 4px 7px; border-radius: 20px; font-size: 9px; color: #80632e; background: #f6ecd7; text-transform: capitalize; }
+    .importance.high { background: #f7e1dc; color: #96594f; }
+    .importance.low { background: #e8eee6; color: #64785e; }
+    .small-action { border: 0; background: transparent; color: #9a8b81; padding: 6px; font-size: 12px; }
+    .small-action:hover { color: var(--rosewood); }
+    .course-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .course-card { overflow: hidden; }
+    .course-card-header { padding: 17px 18px; display: flex; align-items: flex-start; gap: 12px; border-bottom: 1px solid #f0e8e1; }
+    .course-color { width: 11px; height: 40px; border-radius: 7px; flex: 0 0 11px; }
+    .course-heading { min-width: 0; flex: 1; }
+    .course-heading h3 { font: 600 16px var(--font); margin: 0 0 4px; }
+    .course-heading p { color: var(--muted); font-size: 10px; margin: 0; }
+    .course-body { padding: 15px 18px 18px; }
+    .course-links { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .course-link { color: #71534d; background: #f7eee7; text-decoration: none; border-radius: 7px; padding: 7px 9px; font-size: 10px; }
+    .course-link:hover { background: #f0dfd3; }
+    .course-stats { display: flex; gap: 16px; color: var(--muted); font-size: 10px; margin-bottom: 14px; }
+    .notes-label { display: block; color: #897a70; font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; }
+    .course-notes { width: 100%; min-height: 76px; resize: vertical; border: 1px solid #eee5dc; background: #fdfaf6; border-radius: 9px; padding: 10px; font-size: 11px; line-height: 1.5; color: var(--ink); }
+    .course-notes:focus, .form-control:focus, .field-control:focus { outline: 2px solid #dcb4a2; outline-offset: 1px; }
+    .resources { margin-top: 13px; padding-top: 11px; border-top: 1px solid #f0e8e1; }
+    .resource-heading { display: flex; justify-content: space-between; align-items: center; color: #897a70; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; margin-bottom: 8px; }
+    .resource-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .resource-chip { border-radius: 7px; background: #f3ece5; color: #6d5e55; padding: 6px 8px; font-size: 10px; display: inline-flex; gap: 7px; align-items: center; max-width: 100%; }
+    .resource-chip button { border: 0; background: transparent; color: #9b8980; padding: 0; font-size: 11px; }
+    .add-resource { border: 1px dashed #d9c9bd; background: transparent; color: var(--rosewood); border-radius: 7px; padding: 6px 8px; font-size: 10px; }
+    .course-footer { padding: 0 18px 17px; display: flex; justify-content: space-between; gap: 10px; }
+    .timer-card { padding: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: linear-gradient(105deg, #f4e3d8, #fcf7f0); }
+    .timer-title { font: 600 17px var(--font); margin: 0 0 5px; }
+    .timer-sub { color: var(--muted); font-size: 11px; margin: 0; }
+    .timer-display { font: 600 30px var(--font); color: var(--rosewood); letter-spacing: 1px; min-width: 118px; text-align: center; }
+    .timer-buttons { display: flex; gap: 7px; }
+    .timer-config { display: flex; flex-wrap: wrap; gap: 8px; }
+    .timer-config label { display: grid; gap: 5px; color: var(--muted); font-size: 9px; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 10; padding: 18px; background: #3025218c; align-items: center; justify-content: center; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(570px, 100%); max-height: min(90vh, 780px); overflow: auto; background: var(--card); border-radius: 19px; box-shadow: 0 24px 80px #23161140; }
+    .modal-header { padding: 21px 23px 15px; display: flex; justify-content: space-between; align-items: start; border-bottom: 1px solid var(--line); }
+    .modal-header h2 { font: 600 20px var(--font); margin: 0; }
+    .modal-header p { color: var(--muted); font-size: 11px; margin: 5px 0 0; }
+    .close-button { border: 0; background: transparent; color: #92847a; font-size: 20px; padding: 0 3px; }
+    .modal-form { padding: 18px 23px 22px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .form-field { min-width: 0; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { display: block; margin-bottom: 6px; color: #786c64; font-size: 10px; font-weight: 700; }
+    .weekday-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    .weekday-option { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 10px; }
+    .weekday-option input { accent-color: var(--rosewood); }
+    .form-control { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: #fffefa; color: var(--ink); padding: 10px 11px; font-size: 11px; }
+    textarea.form-control { min-height: 75px; resize: vertical; }
+    .color-input { width: 46px; height: 35px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 3px; }
+    .form-hint { display: block; color: #a0948b; font-size: 9px; margin-top: 5px; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 17px; margin-top: 17px; border-top: 1px solid #f0e8e1; }
+    .toast { position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #443632; color: white; border-radius: 10px; padding: 11px 15px; font-size: 11px; box-shadow: var(--shadow); transition: .22s ease; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .mobile-nav { display: none; }
+    @media (max-width: 940px) {
+      .app-shell { --sidebar-width: 215px; }
+      .main { padding-left: 26px; padding-right: 26px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .calendar-day { min-height: 95px; padding: 6px; }
+    }
+    @media (max-width: 700px) {
+      .app-shell { display: block; }
+      .sidebar { display: none; }
+      .main { padding: 19px 15px 86px; }
+      .topbar { margin-bottom: 20px; }
+      .mobile-brand { display: flex; align-items: center; gap: 8px; }
+      .mobile-brand .brand-mark { width: 31px; height: 31px; border-radius: 10px; font-size: 19px; }
+      .mobile-brand .brand-name { font-size: 16px; }
+      .topbar-heading { display: none; }
+      .top-actions { gap: 6px; }
+      .top-actions .primary-button { padding: 10px 11px; font-size: 10px; }
+      .icon-button { padding: 9px 10px; }
+      .welcome-banner { padding: 22px; min-height: 155px; }
+      .stats-grid { gap: 9px; margin: 12px 0 18px; }
+      .stat-card { padding: 14px; min-height: 90px; }
+      .stat-value { font-size: 24px; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .video-grid { grid-template-columns: 1fr; }
+      .video-grid.single { grid-template-columns: 1fr; }
+      .panel { padding: 16px; }
+      .course-grid { grid-template-columns: 1fr; }
+      .calendar-toolbar { align-items: flex-start; }
+      .calendar-legend { gap: 9px; }
+      .calendar-card { overflow-x: auto; }
+      .calendar-grid { min-width: 580px; }
+      .calendar-day { min-height: 87px; }
+      .weekday { padding: 9px 6px; }
+      .assignment-controls { align-items: stretch; }
+      .assignment-controls .toolbar-row { width: 100%; }
+      .search-control { flex: 1; width: auto; }
+      .assignment-card { align-items: flex-start; padding: 12px 10px; gap: 8px; }
+      .assignment-actions { flex-direction: column-reverse; gap: 1px; }
+      .assignment-meta { gap: 5px 9px; }
+      .timer-card { flex-wrap: wrap; }
+      .timer-display { font-size: 29px; }
+      .mobile-nav { position: fixed; display: flex; z-index: 5; left: 10px; right: 10px; bottom: 10px; padding: 7px; border: 1px solid #e8ded4; border-radius: 15px; background: #fffdf9f2; backdrop-filter: blur(12px); box-shadow: 0 7px 30px #4e37281c; justify-content: space-around; }
+      .mobile-nav .nav-button { padding: 7px 8px; min-width: 58px; display: grid; justify-items: center; gap: 2px; font-size: 9px; }
+      .mobile-nav .nav-icon { font-size: 15px; }
+      .mobile-nav .nav-count { display: none; }
+    }
+    @media (max-width: 420px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-field.full { grid-column: auto; }
+      .modal-form { padding-left: 17px; padding-right: 17px; }
+      .month-nav h2 { min-width: 150px; font-size: 19px; }
+      .calendar-legend { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">d</div><div><div class="brand-name">daybook</div><div class="brand-sub">semester organizer</div></div></div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-button active" data-view="overview"><span class="nav-icon">⌂</span>Overview</button>
+        <button class="nav-button" data-view="calendar"><span class="nav-icon">▦</span>Calendar</button>
+        <button class="nav-button" data-view="assignments"><span class="nav-icon">☷</span>Assignments<span class="nav-count" id="nav-assignment-count">0</span></button>
+        <button class="nav-button" data-view="courses"><span class="nav-icon">▤</span>My courses<span class="nav-count" id="nav-course-count">0</span></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="semester-card"><div class="eyebrow">Data storage</div><strong>Saved in this browser</strong><p>Your courses, assignments, and events stay on this device.</p></div>
+      <div class="sidebar-footer">Use Export to back up your data</div>
+      <button class="sidebar-resize" id="sidebar-resize" type="button" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" aria-valuemin="190" aria-valuemax="360" aria-valuenow="248" title="Drag to resize sidebar"></button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><div class="brand-mark">d</div><div class="brand-name">daybook</div></div>
+        <div class="topbar-heading"><div class="date-greeting" id="today-label"></div><h1 class="page-title" id="page-title">Semester overview</h1></div>
+        <div class="top-actions">
+          <button class="icon-button" id="customize-button" title="Customize Daybook" aria-label="Customize Daybook">⚙</button>
+          <button class="icon-button" id="export-button" title="Export your daybook" aria-label="Export your daybook">⇩</button>
+          <button class="primary-button" id="quick-add-button">＋ Add new</button>
+        </div>
+      </header>
+
+      <section class="page-view active" id="view-overview">
+        <div class="welcome-banner">
+          <div class="welcome-copy">
+            <div class="welcome-kicker">Semester overview</div>
+            <h2 id="welcome-heading">Assignments and schedule</h2>
+            <p id="welcome-subtitle">Track course deadlines, life events, and study time.</p>
+            <button class="banner-cta" data-go="assignments">View assignments&nbsp; →</button>
+          </div>
+        </div>
+        <section class="card quote-card" aria-label="Daily quote"><span class="quote-mark" aria-hidden="true">“</span><div class="quote-content"><span class="quote-label">Daily quote</span><span class="quote-text" id="daily-quote"></span><span class="quote-author" id="daily-quote-author"></span></div></section>
+        <div class="stats-grid">
+          <article class="card stat-card"><span class="stat-decoration">◷</span><div class="stat-label">Due this week</div><strong class="stat-value" id="stat-week">0</strong><div class="stat-note">upcoming deadlines</div></article>
+          <article class="card stat-card"><span class="stat-decoration">✳</span><div class="stat-label">Next assignment</div><strong class="stat-value" id="stat-next">—</strong><div class="stat-note" id="stat-next-note">No upcoming deadlines</div></article>
+          <article class="card stat-card"><span class="stat-decoration">✓</span><div class="stat-label">Completed</div><strong class="stat-value" id="stat-completed">0</strong><div class="stat-note">completed assignments</div></article>
+          <article class="card stat-card"><span class="stat-decoration">✿</span><div class="stat-label">Estimated study time</div><strong class="stat-value" id="stat-hours">0h</strong><div class="stat-note">remaining assignment hours</div></article>
+        </div>
+        <div class="dashboard-grid">
+          <section class="card panel">
+            <div class="panel-title"><h3>Open assignments</h3><button class="text-link" data-go="assignments">All assignments →</button></div>
+            <div id="upcoming-list" class="assignment-list"></div>
+          </section>
+          <section class="card panel">
+            <div class="panel-title"><h3>Today's events</h3><button class="text-link" data-open-modal="event">＋ Add event</button></div>
+            <div id="today-events" class="event-list"></div>
+          </section>
+        </div>
+        <section class="video-section">
+          <div class="video-section-heading"><div><h2>YouTube videos</h2><p>Embed a daily or weekly vlog to watch here.</p></div><button class="secondary-button" data-open-modal="video">＋ Add video</button></div>
+          <div class="video-grid" id="video-grid"></div>
+        </section>
+        <section class="card progress-card">
+          <div class="progress-top"><strong>Assignment completion</strong><span id="progress-label">No assignments</span></div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        </section>
+        <div class="section-heading"><div><h2>Focus timer</h2><p>25-minute focus session.</p></div></div>
+        <section class="card timer-card" id="timer-card">
+          <div><h3 class="timer-title" id="timer-heading">Focus session</h3><p class="timer-sub" id="timer-subtitle">25-minute session.</p></div>
+          <div class="timer-config">
+            <label for="focus-assignment">Focus on<select class="field-control" id="focus-assignment"><option value="">General study</option></select></label>
+            <label for="focus-duration">Duration<select class="field-control" id="focus-duration"><option value="25">25 minutes</option><option value="50">50 minutes</option></select></label>
+          </div>
+          <div class="timer-display" id="timer-display">25:00</div>
+          <div class="timer-buttons"><button class="secondary-button" id="timer-start">Start focus</button><button class="quiet-button" id="timer-reset">Reset</button></div>
+        </section>
+      </section>
+
+      <section class="page-view" id="view-calendar">
+        <div class="calendar-toolbar">
+          <div class="month-nav"><button class="arrow-button" id="prev-month" aria-label="Previous month">‹</button><h2 id="month-label"></h2><button class="arrow-button" id="next-month" aria-label="Next month">›</button><button class="quiet-button" id="today-button">Today</button></div>
+          <div class="calendar-legend"><span class="legend-item"><i class="legend-dot" style="background:#d69075"></i>Assignment</span><span class="legend-item"><i class="legend-dot" style="background:#87949a"></i>Life event</span></div>
+          <button class="secondary-button" data-open-modal="event">＋ Add event</button>
+        </div>
+        <div class="card calendar-card"><div class="calendar-grid" id="calendar-grid"></div></div>
+        <div class="section-heading"><div><h2 id="selected-date-heading">Selected date</h2><p>Assignments and events for the selected date.</p></div></div>
+        <div class="card panel"><div class="event-list" id="selected-day-list"></div></div>
+      </section>
+
+      <section class="page-view" id="view-assignments">
+        <div class="section-heading" style="margin-top:0"><div><h2>Assignments</h2><p>Filter and group assignments by course or due date.</p></div><button class="primary-button" data-open-modal="assignment">＋ Add assignment</button></div>
+        <div class="assignment-controls">
+          <div class="toolbar-row"><input class="field-control search-control" id="assignment-search" type="search" placeholder="Search assignments…" aria-label="Search assignments"><select class="field-control" id="course-filter" aria-label="Filter by course"><option value="">All courses</option></select><select class="field-control" id="type-filter" aria-label="Filter by assignment type"><option value="">All types</option></select><select class="field-control" id="status-filter" aria-label="Filter by status"><option value="open">Open work</option><option value="all">All assignments</option><option value="done">Completed</option></select></div>
+          <div class="view-toggle" aria-label="Group assignments"><button class="toggle-option active" data-group="due">By due date</button><button class="toggle-option" data-group="course">By course</button></div>
+        </div>
+        <div id="assignment-groups"></div>
+      </section>
+
+      <section class="page-view" id="view-courses">
+        <div class="section-heading" style="margin-top:0"><div><h2>Courses</h2><p>Course links, notes, assignments, and study materials.</p></div><button class="primary-button" data-open-modal="course">＋ Add course</button></div>
+        <div class="course-grid" id="course-grid"></div>
+      </section>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="nav-button active" data-view="overview"><span class="nav-icon">⌂</span>Home</button>
+    <button class="nav-button" data-view="calendar"><span class="nav-icon">▦</span>Calendar</button>
+    <button class="nav-button" data-view="assignments"><span class="nav-icon">☷</span>Tasks</button>
+    <button class="nav-button" data-view="courses"><span class="nav-icon">▤</span>Courses</button>
+  </nav>
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal"><div class="modal-header"><div><h2 id="modal-title"></h2><p id="modal-description"></p></div><button class="close-button" id="modal-close" aria-label="Close">×</button></div><form class="modal-form" id="modal-form"></form></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (function () {
+      "use strict";
+      const STORAGE_KEY = "daybook.semester.v1";
+      const SIDEBAR_STORAGE_KEY = "daybook.sidebar-width.v1";
+      const palette = ["#c58069", "#87949a", "#9a8072", "#9b8aab", "#829581", "#c39a5d", "#ad727c", "#718995"];
+      const assignmentTypes = ["homework", "project", "exam", "quiz", "paper", "presentation", "lab", "reading", "other"];
+      const DEFAULT_PREFERENCES = {
+        brandName: "daybook",
+        brandTagline: "semester organizer",
+        overviewTitle: "Assignments and schedule",
+        overviewDescription: "Track course deadlines, life events, and study time.",
+        pageTitles: { overview: "Semester overview", calendar: "Calendar", assignments: "Assignments", courses: "Courses" },
+        colors: { accent: "#794b4c", background: "#f7f2eb", surface: "#fffdf9", sidebar: "#f1e8df", text: "#342d2a" },
+        font: "aptos"
+      };
+      const FONT_FAMILIES = {
+        aptos: '"Aptos", "Segoe UI", "Helvetica Neue", sans-serif',
+        segoe: '"Segoe UI", Tahoma, sans-serif',
+        arial: 'Arial, Helvetica, sans-serif',
+        verdana: 'Verdana, Geneva, sans-serif',
+        trebuchet: '"Trebuchet MS", sans-serif',
+        tahoma: 'Tahoma, sans-serif'
+      };
+      const dailyQuotes = [
+        { text: "Well done is better than well said.", author: "Benjamin Franklin" },
+        { text: "Lost time is never found again.", author: "Benjamin Franklin" },
+        { text: "An investment in knowledge pays the best interest.", author: "Benjamin Franklin" },
+        { text: "You may delay, but time will not.", author: "Benjamin Franklin" },
+        { text: "It is not enough to be busy; so are the ants. The question is: What are we busy about?", author: "Henry David Thoreau" }
+      ];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      let state = loadState();
+      let activeView = "overview";
+      let calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+      let selectedDate = dateKey(today);
+      let groupBy = "due";
+      let editing = null;
+      let focusAssignmentId = "";
+      let activeFocusAssignmentId = "";
+      let focusSessionActive = false;
+      let focusDurationMinutes = 25;
+      let timerSeconds = 25 * 60;
+      let timerInterval = null;
+      let toastTimeout = null;
+
+      function uid() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "id-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+      function loadState() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          const preferences = parsed.preferences && typeof parsed.preferences === "object" ? parsed.preferences : {};
+          return {
+            courses: Array.isArray(parsed.courses) ? parsed.courses : [],
+            assignments: Array.isArray(parsed.assignments) ? parsed.assignments : [],
+            events: Array.isArray(parsed.events) ? parsed.events : [],
+            videos: Array.isArray(parsed.videos) ? parsed.videos : [],
+            preferences: Object.assign({}, DEFAULT_PREFERENCES, preferences, {
+              pageTitles: Object.assign({}, DEFAULT_PREFERENCES.pageTitles, preferences.pageTitles || {}),
+              colors: Object.assign({}, DEFAULT_PREFERENCES.colors, preferences.colors || {})
+            })
+          };
+        } catch (error) {
+          console.error("Could not load Daybook data:", error);
+          return { courses: [], assignments: [], events: [], videos: [], preferences: JSON.parse(JSON.stringify(DEFAULT_PREFERENCES)) };
+        }
+      }
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (error) { console.error("Could not save Daybook data:", error); showToast("Couldn’t save. Your browser storage may be full."); }
+      }
+      function escapeHtml(value) {
+        return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]; });
+      }
+      function validColor(value, fallback) {
+        return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+      }
+      function applyPreferences() {
+        const preferences = state.preferences;
+        const colors = preferences.colors;
+        colors.accent = validColor(colors.accent, DEFAULT_PREFERENCES.colors.accent);
+        colors.background = validColor(colors.background, DEFAULT_PREFERENCES.colors.background);
+        colors.surface = validColor(colors.surface, DEFAULT_PREFERENCES.colors.surface);
+        colors.sidebar = validColor(colors.sidebar, DEFAULT_PREFERENCES.colors.sidebar);
+        colors.text = validColor(colors.text, DEFAULT_PREFERENCES.colors.text);
+        const accentRgb = colors.accent.match(/[0-9a-f]{2}/gi).map(function (value) { return parseInt(value, 16); });
+        const luminance = accentRgb.map(function (channel) {
+          const value = channel / 255;
+          return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        }).reduce(function (sum, value, index) { return sum + value * [0.2126, 0.7152, 0.0722][index]; }, 0);
+        const foreground = luminance > 0.179 ? DEFAULT_PREFERENCES.colors.text : "#ffffff";
+        const darkAccent = "#" + accentRgb.map(function (channel) { return Math.round(channel * 0.7).toString(16).padStart(2, "0"); }).join("");
+        const root = document.documentElement;
+        root.style.setProperty("--rosewood", colors.accent);
+        root.style.setProperty("--rosewood-dark", darkAccent);
+        root.style.setProperty("--accent-foreground", foreground);
+        root.style.setProperty("--paper", colors.background);
+        root.style.setProperty("--card", colors.surface);
+        root.style.setProperty("--sidebar-surface", colors.sidebar);
+        root.style.setProperty("--ink", colors.text);
+        root.style.setProperty("--font", FONT_FAMILIES[preferences.font] || FONT_FAMILIES.aptos);
+        const brandName = preferences.brandName || DEFAULT_PREFERENCES.brandName;
+        document.querySelectorAll(".brand-name").forEach(function (element) { element.textContent = brandName; });
+        document.querySelectorAll(".brand-mark").forEach(function (element) { element.textContent = brandName.charAt(0).toLowerCase(); });
+        document.querySelectorAll(".brand-sub").forEach(function (element) { element.textContent = preferences.brandTagline || ""; });
+        document.getElementById("welcome-heading").textContent = preferences.overviewTitle || DEFAULT_PREFERENCES.overviewTitle;
+        document.getElementById("welcome-subtitle").textContent = preferences.overviewDescription || DEFAULT_PREFERENCES.overviewDescription;
+        document.getElementById("page-title").textContent = preferences.pageTitles[activeView] || DEFAULT_PREFERENCES.pageTitles[activeView] || "Semester overview";
+        document.title = (preferences.brandName || DEFAULT_PREFERENCES.brandName) + " — Semester organizer";
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", colors.background);
+      }
+      function dateKey(date) {
+        const d = new Date(date);
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+      function parseDate(value) {
+        if (!value) return null;
+        const parts = value.split("-").map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+      function formatDate(value, options) {
+        const date = parseDate(value);
+        return date ? date.toLocaleDateString(undefined, options || { month: "short", day: "numeric" }) : "No due date";
+      }
+      function startOfWeek(date) {
+        const d = new Date(date);
+        d.setDate(d.getDate() - d.getDay());
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+      function courseFor(id) { return state.courses.find(function (course) { return course.id === id; }); }
+      function courseName(id) { const course = courseFor(id); return course ? course.name : "No course"; }
+      function assignmentTypeLabel(type) {
+        const value = assignmentTypes.includes(type) ? type : "homework";
+        return value.charAt(0).toUpperCase() + value.slice(1);
+      }
+      function eventsOnDate(value) {
+        const target = parseDate(value);
+        if (!target) return [];
+        return state.events.filter(function (event) {
+          const recurrence = event.recurrence || "none";
+          if (recurrence === "none") return event.date === value;
+          if (!event.date || event.date > value) return false;
+          if (event.recurrenceEnd && value > event.recurrenceEnd) return false;
+          if (recurrence === "daily") return true;
+          if (recurrence === "weekly") {
+            const start = parseDate(event.date);
+            if (!start) return false;
+            const days = Array.isArray(event.recurrenceDays) && event.recurrenceDays.length
+              ? event.recurrenceDays.map(Number)
+              : [start.getDay()];
+            return days.includes(target.getDay());
+          }
+          return false;
+        }).map(function (event) { return Object.assign({}, event, { occurrenceDate: value }); }).sort(function (a, b) { return (a.startTime || "").localeCompare(b.startTime || ""); });
+      }
+      function sortedAssignments(items) {
+        return items.slice().sort(function (a, b) { return (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31") || (a.dueTime || "").localeCompare(b.dueTime || "") || a.title.localeCompare(b.title); });
+      }
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+      }
+      function setHeader() {
+        document.getElementById("today-label").textContent = today.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+        const quoteDay = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000);
+        const quote = dailyQuotes[((quoteDay % dailyQuotes.length) + dailyQuotes.length) % dailyQuotes.length];
+        document.getElementById("daily-quote").textContent = quote.text;
+        document.getElementById("daily-quote-author").textContent = "— " + quote.author;
+      }
+      function navigate(view) {
+        activeView = view;
+        document.querySelectorAll(".page-view").forEach(function (element) { element.classList.toggle("active", element.id === "view-" + view); });
+        document.querySelectorAll("[data-view]").forEach(function (button) { button.classList.toggle("active", button.dataset.view === view); });
+        const title = state.preferences.pageTitles[view] || DEFAULT_PREFERENCES.pageTitles[view] || DEFAULT_PREFERENCES.pageTitles.overview;
+        document.getElementById("page-title").textContent = title;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function render() {
+        renderNavigation();
+        renderOverview();
+        renderCalendar();
+        renderAssignments();
+        renderFocusOptions();
+        renderCourses();
+        renderVideos();
+      }
+      function renderNavigation() {
+        document.getElementById("nav-assignment-count").textContent = state.assignments.filter(function (a) { return !a.done; }).length;
+        document.getElementById("nav-course-count").textContent = state.courses.length;
+      }
+      function renderOverview() {
+        const open = state.assignments.filter(function (a) { return !a.done; });
+        const weekEnd = new Date(startOfWeek(today));
+        weekEnd.setDate(weekEnd.getDate() + 7);
+        const week = open.filter(function (a) { const due = parseDate(a.dueDate); return due && due >= today && due < weekEnd; });
+        const overdue = open.filter(function (a) { const due = parseDate(a.dueDate); return due && due < today; }).length;
+        const completed = state.assignments.filter(function (a) { return a.done; }).length;
+        const hours = open.reduce(function (sum, a) { return sum + (Number(a.estimate) || 0); }, 0);
+        const nearest = sortedAssignments(open.filter(function (a) { return a.dueDate && parseDate(a.dueDate) >= today; }))[0];
+        document.getElementById("stat-week").textContent = week.length;
+        document.querySelector("#stat-week").parentElement.querySelector(".stat-note").textContent = overdue ? overdue + " overdue assignments" : "upcoming deadlines";
+        document.getElementById("stat-next").textContent = nearest ? formatDate(nearest.dueDate, { month: "short", day: "numeric" }) : "—";
+        document.getElementById("stat-next-note").textContent = nearest ? nearest.title : "No upcoming deadlines";
+        document.getElementById("stat-completed").textContent = completed;
+        document.getElementById("stat-hours").textContent = (Number.isInteger(hours) ? hours : hours.toFixed(1)) + "h";
+        const progress = state.assignments.length ? Math.round(completed / state.assignments.length * 100) : 0;
+        document.getElementById("progress-fill").style.width = progress + "%";
+        document.getElementById("progress-label").textContent = state.assignments.length ? progress + "% · " + completed + " of " + state.assignments.length + " complete" : "No assignments";
+        const overdueAssignments = sortedAssignments(open.filter(function (a) { return a.dueDate && parseDate(a.dueDate) < today; }));
+        const futureAssignments = sortedAssignments(open.filter(function (a) { return !a.dueDate || parseDate(a.dueDate) >= today; }));
+        const upcoming = overdueAssignments.concat(futureAssignments).slice(0, 5);
+        const list = document.getElementById("upcoming-list");
+        list.innerHTML = upcoming.length ? upcoming.map(function (a) {
+          const course = courseFor(a.courseId);
+          const isOverdue = a.dueDate && parseDate(a.dueDate) < today;
+          const dueLabel = isOverdue ? "Overdue · " + formatDate(a.dueDate) : a.dueDate ? formatDate(a.dueDate) : "No date";
+          return '<div class="assignment-row"><i class="course-dot" style="background:' + (course ? escapeHtml(course.color) : "#c58069") + '"></i><div class="assignment-info"><strong>' + escapeHtml(a.title) + '</strong><span>' + escapeHtml(courseName(a.courseId)) + ' · ' + escapeHtml(assignmentTypeLabel(a.type)) + (a.estimate ? " · " + escapeHtml(a.estimate) + "h" : "") + '</span></div><span class="due-label ' + (isOverdue ? "overdue" : "") + '">' + escapeHtml(dueLabel) + '</span><button class="focus-row-button" data-focus-id="' + escapeHtml(a.id) + '">Focus</button></div>';
+        }).join("") : '<div class="empty-state"><span class="empty-icon">✿</span>No open assignments.</div>';
+        const todayEvents = eventsOnDate(dateKey(today));
+        const eventsNode = document.getElementById("today-events");
+        eventsNode.innerHTML = todayEvents.length ? todayEvents.map(eventRow).join("") : '<div class="empty-state"><span class="empty-icon">☀</span>No events today.</div>';
+      }
+      function eventRow(event) {
+        const time = event.startTime ? formatTime(event.startTime) + (event.endTime ? " – " + formatTime(event.endTime) : "") : "All day";
+        const repeat = event.recurrence === "daily" ? " · Daily" : event.recurrence === "weekly" ? " · Weekly" : "";
+        return '<div class="mini-event" data-event-id="' + escapeHtml(event.id) + '"><div class="event-time">' + escapeHtml(time) + '</div><div class="event-info"><strong>' + escapeHtml(event.title) + '</strong><span>' + escapeHtml(event.category || "Personal") + (event.location ? " · " + escapeHtml(event.location) : "") + repeat + '</span></div><div class="event-actions"><button data-event-action="edit" aria-label="Edit event" title="Edit event">✎</button><button data-event-action="delete" aria-label="Delete event" title="Delete event">×</button></div></div>';
+      }
+      function formatTime(value) {
+        if (!value) return "";
+        const parts = value.split(":").map(Number);
+        return new Date(2000, 0, 1, parts[0], parts[1]).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+      }
+      function setupSidebarResize() {
+        const shell = document.querySelector(".app-shell");
+        const handle = document.getElementById("sidebar-resize");
+        let preferredWidth = 248;
+        function bounds() {
+          return { min: 190, max: Math.min(360, Math.max(190, window.innerWidth - 460)) };
+        }
+        function applyWidth(value, persist) {
+          const limits = bounds();
+          const width = Math.min(limits.max, Math.max(limits.min, Math.round(value)));
+          shell.style.setProperty("--sidebar-width", width + "px");
+          handle.setAttribute("aria-valuemin", limits.min);
+          handle.setAttribute("aria-valuemax", limits.max);
+          handle.setAttribute("aria-valuenow", width);
+          if (persist) {
+            preferredWidth = width;
+            try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(preferredWidth)); }
+            catch (error) { console.error("Could not save sidebar width:", error); }
+          }
+          return width;
+        }
+        const initialWidth = parseInt(getComputedStyle(shell).getPropertyValue("--sidebar-width"), 10) || 248;
+        let currentWidth = initialWidth;
+        try {
+          const savedWidth = Number(localStorage.getItem(SIDEBAR_STORAGE_KEY));
+          if (Number.isFinite(savedWidth) && savedWidth > 0) preferredWidth = savedWidth;
+        } catch (error) { console.error("Could not load sidebar width:", error); }
+        currentWidth = applyWidth(preferredWidth, false);
+        let pointerActive = false;
+        handle.addEventListener("pointerdown", function (event) {
+          if (window.innerWidth <= 700) return;
+          pointerActive = true;
+          handle.classList.add("dragging");
+          handle.setPointerCapture(event.pointerId);
+          event.preventDefault();
+        });
+        handle.addEventListener("pointermove", function (event) {
+          if (!pointerActive) return;
+          currentWidth = applyWidth(event.clientX - shell.getBoundingClientRect().left, false);
+        });
+        function endResize(event) {
+          if (!pointerActive) return;
+          pointerActive = false;
+          handle.classList.remove("dragging");
+          currentWidth = applyWidth(currentWidth, true);
+          if (event && handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+        }
+        handle.addEventListener("pointerup", endResize);
+        handle.addEventListener("pointercancel", endResize);
+        handle.addEventListener("keydown", function (event) {
+          const limits = bounds();
+          let nextWidth = currentWidth;
+          if (event.key === "ArrowLeft") nextWidth -= 10;
+          else if (event.key === "ArrowRight") nextWidth += 10;
+          else if (event.key === "Home") nextWidth = limits.min;
+          else if (event.key === "End") nextWidth = limits.max;
+          else return;
+          event.preventDefault();
+          currentWidth = applyWidth(nextWidth, true);
+        });
+        window.addEventListener("resize", function () {
+          if (window.innerWidth <= 700) return;
+          currentWidth = applyWidth(preferredWidth, false);
+        });
+      }
+      function renderCalendar() {
+        const grid = document.getElementById("calendar-grid");
+        const monthLabel = document.getElementById("month-label");
+        monthLabel.textContent = calendarMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        let html = weekdays.map(function (day) { return '<div class="weekday">' + day + '</div>'; }).join("");
+        const first = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1);
+        const start = new Date(first);
+        start.setDate(1 - first.getDay());
+        for (let i = 0; i < 42; i++) {
+          const date = new Date(start);
+          date.setDate(start.getDate() + i);
+          const key = dateKey(date);
+          const inMonth = date.getMonth() === calendarMonth.getMonth();
+          const assignments = state.assignments.filter(function (a) { return a.dueDate === key; });
+          const events = eventsOnDate(key);
+          const chips = assignments.slice(0, 2).map(function (a) { return '<div class="day-chip ' + (a.done ? "done" : "") + '" title="' + escapeHtml(assignmentTypeLabel(a.type) + ": " + a.title) + '">◆ ' + escapeHtml(assignmentTypeLabel(a.type)) + ': ' + escapeHtml(a.title) + '</div>'; }).join("") +
+            events.slice(0, Math.max(0, 3 - Math.min(assignments.length, 2))).map(function (e) { return '<div class="day-chip event" title="' + escapeHtml(e.title) + '">' + (e.startTime ? escapeHtml(formatTime(e.startTime)) + " " : "") + escapeHtml(e.title) + '</div>'; }).join("");
+          const hidden = assignments.length + events.length - Math.min(3, assignments.length + events.length);
+          html += '<div class="calendar-day ' + (!inMonth ? "outside " : "") + (key === dateKey(today) ? "today " : "") + '" data-date="' + key + '" tabindex="0" role="button" aria-label="' + date.toLocaleDateString() + ', ' + (assignments.length + events.length) + ' items"><span class="day-number">' + date.getDate() + '</span><div class="day-items">' + chips + (hidden > 0 ? '<span class="calendar-more">+' + hidden + ' more</span>' : "") + '</div></div>';
+        }
+        grid.innerHTML = html;
+        grid.querySelectorAll(".calendar-day").forEach(function (day) {
+          day.addEventListener("click", function () { selectCalendarDate(day.dataset.date); });
+          day.addEventListener("keydown", function (event) { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectCalendarDate(day.dataset.date); } });
+        });
+        renderSelectedDay();
+      }
+      function selectCalendarDate(value) {
+        selectedDate = value;
+        const date = parseDate(value);
+        calendarMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+        renderCalendar();
+      }
+      function renderSelectedDay() {
+        const date = parseDate(selectedDate);
+        document.getElementById("selected-date-heading").textContent = date ? date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "Selected date";
+        const assignments = sortedAssignments(state.assignments.filter(function (a) { return a.dueDate === selectedDate; }));
+        const events = eventsOnDate(selectedDate);
+        const items = assignments.map(function (a) {
+          const course = courseFor(a.courseId);
+          return '<div class="assignment-row"><i class="course-dot" style="background:' + (course ? escapeHtml(course.color) : "#c58069") + '"></i><div class="assignment-info"><strong>' + escapeHtml(a.title) + '</strong><span>' + escapeHtml(assignmentTypeLabel(a.type)) + ' · ' + escapeHtml(courseName(a.courseId)) + (a.dueTime ? " · due " + escapeHtml(formatTime(a.dueTime)) : "") + '</span></div><span class="importance ' + escapeHtml(a.importance || "medium") + '">' + escapeHtml(a.importance || "medium") + '</span></div>';
+        }).join("") + events.map(eventRow).join("");
+        document.getElementById("selected-day-list").innerHTML = items || '<div class="empty-state"><span class="empty-icon">☼</span>No assignments or events for this date.</div>';
+      }
+      function renderAssignments() {
+        const filter = document.getElementById("course-filter");
+        const selectedCourse = filter.value;
+        filter.innerHTML = '<option value="">All courses</option>' + state.courses.map(function (course) { return '<option value="' + escapeHtml(course.id) + '">' + escapeHtml(course.name) + '</option>'; }).join("");
+        filter.value = selectedCourse;
+        const typeFilter = document.getElementById("type-filter");
+        const selectedType = typeFilter.value;
+        typeFilter.innerHTML = '<option value="">All types</option>' + assignmentTypes.map(function (type) { return '<option value="' + type + '">' + escapeHtml(assignmentTypeLabel(type)) + '</option>'; }).join("");
+        typeFilter.value = selectedType;
+        const search = document.getElementById("assignment-search").value.trim().toLowerCase();
+        const status = document.getElementById("status-filter").value;
+        let assignments = state.assignments.filter(function (a) {
+          const matchesSearch = !search || [a.title, a.description, courseName(a.courseId)].join(" ").toLowerCase().includes(search);
+          return matchesSearch && (!selectedCourse || a.courseId === selectedCourse) && (!selectedType || (a.type || "homework") === selectedType) && (status === "all" || (status === "done" ? a.done : !a.done));
+        });
+        const container = document.getElementById("assignment-groups");
+        if (!assignments.length) {
+          container.innerHTML = '<div class="card empty-state"><span class="empty-icon">☷</span>' + (state.assignments.length ? "No assignments match these filters." : "No assignments. Select “Add assignment” to create one.") + '</div>';
+          return;
+        }
+        const groups = {};
+        assignments.forEach(function (a) {
+          const key = groupBy === "course" ? courseName(a.courseId) : (a.dueDate ? "due:" + a.dueDate : "due:unscheduled");
+          (groups[key] || (groups[key] = [])).push(a);
+        });
+        let keys = Object.keys(groups);
+        if (groupBy === "course") keys.sort();
+        else keys.sort(function (a, b) { return a === "due:unscheduled" ? 1 : b === "due:unscheduled" ? -1 : a.localeCompare(b); });
+        container.innerHTML = keys.map(function (key) {
+          const heading = groupBy === "course" ? key : key === "due:unscheduled" ? "No due date" : formatDate(key.slice(4), { weekday: "long", month: "long", day: "numeric" });
+          const cards = sortedAssignments(groups[key]).map(assignmentCard).join("");
+          return '<section class="assignment-group"><h3 class="group-heading">' + escapeHtml(heading) + '<span class="group-count">· ' + groups[key].length + '</span></h3>' + cards + '</section>';
+        }).join("");
+        bindAssignmentActions(container);
+      }
+      function assignmentCard(a) {
+        const course = courseFor(a.courseId);
+        const subtasks = Array.isArray(a.subtasks) ? a.subtasks : [];
+        const checkedCount = subtasks.filter(function (task) { return task.done; }).length;
+        const meta = [courseName(a.courseId), a.dueTime ? formatTime(a.dueTime) : "", a.estimate ? a.estimate + "h estimated" : "", a.focusMinutes ? a.focusMinutes + "m focused" : "", a.score !== "" && a.score != null ? "Score: " + a.score : "", subtasks.length ? checkedCount + "/" + subtasks.length + " steps" : ""].filter(Boolean).map(escapeHtml).join("<span>·</span>");
+        const focusAction = a.done ? "" : '<button class="small-action" data-action="focus" aria-label="Start focus session for ' + escapeHtml(a.title) + '" title="Focus">▶</button>';
+        const checklist = subtasks.length ? '<div class="subtask-list">' + subtasks.map(function (task) {
+          return '<button class="subtask-toggle ' + (task.done ? "done" : "") + '" data-subtask-id="' + escapeHtml(task.id) + '" aria-pressed="' + Boolean(task.done) + '"><span class="subtask-check">' + (task.done ? "✓" : "") + '</span><span class="subtask-label">' + escapeHtml(task.text) + '</span></button>';
+        }).join("") + '</div>' : "";
+        return '<article class="assignment-card ' + (a.done ? "is-done" : "") + '" data-id="' + escapeHtml(a.id) + '"><button class="check-button ' + (a.done ? "checked" : "") + '" data-action="toggle" aria-label="' + (a.done ? "Mark incomplete" : "Mark complete") + '">' + (a.done ? "✓" : "") + '</button><i class="course-dot" style="background:' + (course ? escapeHtml(course.color) : "#c58069") + '"></i><div class="assignment-main"><strong>' + escapeHtml(a.title) + '</strong><div class="assignment-meta"><span class="assignment-type">' + escapeHtml(assignmentTypeLabel(a.type)) + '</span>' + meta + (a.description ? '<span title="' + escapeHtml(a.description) + '">Details</span>' : "") + '</div>' + checklist + '</div><span class="importance ' + escapeHtml(a.importance || "medium") + '">' + escapeHtml(a.importance || "medium") + '</span><div class="assignment-actions">' + focusAction + '<button class="small-action" data-action="edit" aria-label="Edit assignment" title="Edit">✎</button><button class="small-action" data-action="delete" aria-label="Delete assignment" title="Delete">×</button></div></article>';
+      }
+      function bindAssignmentActions(container) {
+        container.querySelectorAll(".assignment-card").forEach(function (card) {
+          card.addEventListener("click", function (event) {
+            const assignment = state.assignments.find(function (a) { return a.id === card.dataset.id; });
+            if (!assignment) return;
+            const subtaskButton = event.target.closest("[data-subtask-id]");
+            if (subtaskButton) {
+              const task = Array.isArray(assignment.subtasks) && assignment.subtasks.find(function (item) { return item.id === subtaskButton.dataset.subtaskId; });
+              if (!task) return;
+              task.done = !task.done;
+              saveState();
+              render();
+              return;
+            }
+            const action = event.target.closest("[data-action]");
+            if (!action) return;
+            if (action.dataset.action === "toggle") {
+              assignment.done = !assignment.done; saveState(); render();
+              showToast(assignment.done ? "Assignment marked complete." : "Assignment reopened.");
+            } else if (action.dataset.action === "focus") {
+              startAssignmentFocus(assignment.id);
+            } else if (action.dataset.action === "edit") openModal("assignment", assignment);
+            else if (action.dataset.action === "delete") confirmDelete("assignment", assignment.id, assignment.title);
+          });
+        });
+      }
+      function renderCourses() {
+        const container = document.getElementById("course-grid");
+        if (!state.courses.length) {
+          container.innerHTML = '<div class="card empty-state" style="grid-column:1/-1"><span class="empty-icon">▤</span><strong>No courses added.</strong><br>Add a course to store its links, notes, and study materials.</div>';
+          return;
+        }
+        container.innerHTML = state.courses.map(function (course) {
+          const count = state.assignments.filter(function (a) { return a.courseId === course.id; }).length;
+          const links = [
+            course.canvasUrl ? '<a class="course-link" href="' + safeUrl(course.canvasUrl) + '" target="_blank" rel="noopener noreferrer">↗ Canvas</a>' : "",
+            course.learningUrl ? '<a class="course-link" href="' + safeUrl(course.learningUrl) + '" target="_blank" rel="noopener noreferrer">↗ Learning Suite</a>' : "",
+            course.driveUrl ? '<a class="course-link" href="' + safeUrl(course.driveUrl) + '" target="_blank" rel="noopener noreferrer">↗ Google Drive</a>' : ""
+          ].filter(Boolean).join("");
+          const files = Array.isArray(course.files) ? course.files : [];
+          const resources = files.map(function (file) { return '<span class="resource-chip" title="' + escapeHtml(file.name) + '">📎 ' + escapeHtml(file.name) + '<button data-file-delete="' + escapeHtml(file.id) + '" aria-label="Remove ' + escapeHtml(file.name) + '">×</button></span>'; }).join("");
+          return '<article class="card course-card" data-course-id="' + escapeHtml(course.id) + '"><header class="course-card-header"><i class="course-color" style="background:' + escapeHtml(course.color || palette[0]) + '"></i><div class="course-heading"><h3>' + escapeHtml(course.name) + '</h3><p>' + escapeHtml(course.instructor || "Instructor not added") + (course.code ? " · " + escapeHtml(course.code) : "") + '</p></div><button class="small-action" data-course-edit title="Edit course" aria-label="Edit course">✎</button></header><div class="course-body"><div class="course-links">' + (links || '<span style="color:#a0948b;font-size:10px">Add your class links so they’re easy to find.</span>') + '</div><div class="course-stats"><span>' + count + ' assignment' + (count === 1 ? "" : "s") + '</span><span>' + files.length + ' study material' + (files.length === 1 ? "" : "s") + '</span></div><label class="notes-label" for="notes-' + escapeHtml(course.id) + '">Class notes &amp; reminders</label><textarea class="course-notes" id="notes-' + escapeHtml(course.id) + '" data-notes="' + escapeHtml(course.id) + '" placeholder="Quick notes, office hours, topics to review…">' + escapeHtml(course.notes || "") + '</textarea><div class="resources"><div class="resource-heading"><span>Study guides &amp; files</span><button class="add-resource" data-file-add>＋ Attach a file</button></div><div class="resource-list">' + (resources || '<span style="color:#a0948b;font-size:10px">Attach PDFs, study guides, or other materials.</span>') + '</div><input type="file" data-file-input hidden multiple></div></div><footer class="course-footer"><span></span><button class="small-action" data-course-delete title="Delete course">Delete course</button></footer></article>';
+        }).join("");
+        bindCourseActions(container);
+      }
+      function getYoutubeVideoId(value) {
+        try {
+          const url = new URL(value);
+          const host = url.hostname.toLowerCase();
+          const allowedHosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"];
+          if (url.protocol !== "https:" || !allowedHosts.includes(host) || url.username || url.password || (url.port && url.port !== "443")) return "";
+          let id = "";
+          if (host === "youtu.be" || host === "www.youtu.be") {
+            id = url.pathname.split("/").filter(Boolean)[0] || "";
+          } else if (url.pathname === "/watch") {
+            id = url.searchParams.get("v") || "";
+          } else {
+            const parts = url.pathname.split("/").filter(Boolean);
+            if (["embed", "shorts", "live"].includes(parts[0])) id = parts[1] || "";
+          }
+          return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
+        } catch (error) { return ""; }
+      }
+      function renderVideos() {
+        const container = document.getElementById("video-grid");
+        const videos = Array.isArray(state.videos) ? state.videos : [];
+        container.classList.toggle("single", videos.length === 1);
+        if (!videos.length) {
+          container.innerHTML = '<div class="card empty-state" style="grid-column:1/-1">No YouTube videos added.</div>';
+          return;
+        }
+        container.innerHTML = videos.map(function (video) {
+          const videoId = getYoutubeVideoId(video.youtubeUrl || "");
+          const title = video.title || (video.cadence === "daily" ? "Daily video" : "Weekly video");
+          const player = videoId
+            ? '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + videoId + '" title="' + escapeHtml(title) + '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>'
+            : '<div class="empty-state">This video link is invalid. Edit the video and enter a valid YouTube link.</div>';
+          const youtubeLink = videoId ? '<a href="https://www.youtube.com/watch?v=' + videoId + '" target="_blank" rel="noopener noreferrer">Open on YouTube</a>' : "";
+          return '<article class="card video-card" data-video-id="' + escapeHtml(video.id) + '"><header class="video-card-header"><strong class="video-card-title">' + escapeHtml(title) + '</strong><span class="video-cadence">' + escapeHtml(video.cadence === "daily" ? "Daily" : "Weekly") + '</span></header>' + player + '<footer class="video-card-footer">' + youtubeLink + '<button data-video-action="edit">Edit video</button><button data-video-action="delete">Remove video</button></footer></article>';
+        }).join("");
+      }
+      function safeUrl(value) {
+        try {
+          const url = new URL(value);
+          return (url.protocol === "https:" || url.protocol === "http:") ? escapeHtml(url.href) : "#";
+        } catch (error) { return "#"; }
+      }
+      function bindCourseActions(container) {
+        container.querySelectorAll("[data-notes]").forEach(function (textarea) {
+          textarea.addEventListener("input", function () {
+            const course = courseFor(textarea.dataset.notes);
+            if (!course) return;
+            course.notes = textarea.value;
+            saveState();
+          });
+        });
+        container.querySelectorAll(".course-card").forEach(function (card) {
+          card.addEventListener("click", function (event) {
+            const course = courseFor(card.dataset.courseId);
+            if (!course) return;
+            if (event.target.closest("[data-course-edit]")) openModal("course", course);
+            if (event.target.closest("[data-course-delete]")) confirmDelete("course", course.id, course.name);
+            if (event.target.closest("[data-file-add]")) card.querySelector("[data-file-input]").click();
+            const remove = event.target.closest("[data-file-delete]");
+            if (remove) removeCourseFile(course, remove.dataset.fileDelete);
+          });
+          card.querySelector("[data-file-input]").addEventListener("change", function (event) { attachFiles(course, event.target.files); event.target.value = ""; });
+        });
+      }
+      function openModal(type, item) {
+        editing = item ? { type: type, id: item.id } : null;
+        const form = document.getElementById("modal-form");
+        const title = document.getElementById("modal-title");
+        const description = document.getElementById("modal-description");
+        if (type === "assignment") {
+          title.textContent = item ? "Edit assignment" : "Add an assignment";
+          description.textContent = "Add course, type, due date, score, and estimated time.";
+          const courseOptions = state.courses.map(function (c) { return '<option value="' + escapeHtml(c.id) + '"' + (item && item.courseId === c.id ? " selected" : "") + '>' + escapeHtml(c.name) + '</option>'; }).join("");
+          const typeOptions = assignmentTypes.map(function (type) { return '<option value="' + type + '">' + escapeHtml(assignmentTypeLabel(type)) + '</option>'; }).join("");
+          const checklistText = item && Array.isArray(item.subtasks) ? item.subtasks.map(function (task) { return task.text; }).join("\n") : "";
+          form.innerHTML = '<div class="form-grid"><div class="form-field full"><label for="f-title">Assignment name *</label><input class="form-control" id="f-title" name="title" required maxlength="120" value="' + escapeHtml(item && item.title || "") + '" placeholder="e.g. Research paper draft"></div><div class="form-field"><label for="f-course">Course</label><select class="form-control" id="f-course" name="courseId"><option value="">No course</option>' + courseOptions + '</select></div><div class="form-field"><label for="f-type">Assignment type</label><select class="form-control" id="f-type" name="type">' + typeOptions + '</select></div><div class="form-field"><label for="f-importance">Importance</label><select class="form-control" id="f-importance" name="importance"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div><div class="form-field"><label for="f-due">Due date</label><input class="form-control" id="f-due" name="dueDate" type="date" value="' + escapeHtml(item && item.dueDate || "") + '"></div><div class="form-field"><label for="f-time">Due time</label><input class="form-control" id="f-time" name="dueTime" type="time" value="' + escapeHtml(item && item.dueTime || "") + '"></div><div class="form-field"><label for="f-estimate">Estimated time (hours)</label><input class="form-control" id="f-estimate" name="estimate" type="number" min="0" step="0.25" value="' + escapeHtml(item && item.estimate || "") + '" placeholder="e.g. 2"></div><div class="form-field"><label for="f-score">Score / points (optional)</label><input class="form-control" id="f-score" name="score" maxlength="30" value="' + escapeHtml(item && item.score || "") + '" placeholder="e.g. 25 pts or 92%"></div><div class="form-field full"><label for="f-description">Details</label><textarea class="form-control" id="f-description" name="description" placeholder="Requirements, materials, or notes…">' + escapeHtml(item && item.description || "") + '</textarea></div><div class="form-field full"><label for="f-checklist">Checklist steps</label><textarea class="form-control" id="f-checklist" name="checklist" placeholder="One step per line…">' + escapeHtml(checklistText) + '</textarea><span class="form-hint">Track steps from the assignment list.</span></div></div>' + formActions();
+          form.querySelector("#f-type").value = item && assignmentTypes.includes(item.type) ? item.type : "homework";
+          if (item) form.querySelector("#f-importance").value = item.importance || "medium";
+        } else if (type === "event") {
+          title.textContent = item ? "Edit life event" : "Add a life event";
+          description.textContent = "Add event details, timing, and recurrence.";
+          const eventDate = item && item.date || selectedDate || dateKey(today);
+          const startDate = parseDate(eventDate);
+          const selectedDays = item && Array.isArray(item.recurrenceDays) && item.recurrenceDays.length ? item.recurrenceDays.map(Number) : [startDate.getDay()];
+          const daysOfWeek = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+          const dayOptions = daysOfWeek.map(function (day, index) {
+            return '<label class="weekday-option"><input type="checkbox" name="recurrenceDay" value="' + index + '"' + (selectedDays.includes(index) ? " checked" : "") + '><span>' + day + '</span></label>';
+          }).join("");
+          form.innerHTML = '<div class="form-grid"><div class="form-field full"><label for="f-title">Event name *</label><input class="form-control" id="f-title" name="title" required maxlength="120" value="' + escapeHtml(item && item.title || "") + '" placeholder="e.g. Class, shift, or appointment"></div><div class="form-field"><label for="f-date">Date *</label><input class="form-control" id="f-date" name="date" type="date" required value="' + escapeHtml(eventDate) + '"></div><div class="form-field"><label for="f-category">Type</label><select class="form-control" id="f-category" name="category"><option>Personal</option><option>Class</option><option>Work</option><option>Social</option><option>Health</option><option>Campus</option><option>Other</option></select></div><div class="form-field"><label for="f-start">Start time</label><input class="form-control" id="f-start" name="startTime" type="time" value="' + escapeHtml(item && item.startTime || "") + '"><span class="form-hint">Leave blank for an all-day event.</span></div><div class="form-field"><label for="f-end">End time</label><input class="form-control" id="f-end" name="endTime" type="time" value="' + escapeHtml(item && item.endTime || "") + '"></div><div class="form-field full"><label for="f-repeat">Repeat</label><select class="form-control" id="f-repeat" name="recurrence"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div><div class="form-field full" id="weekly-days-wrap" hidden><span class="notes-label">Repeat on</span><div class="weekday-picker">' + dayOptions + '</div></div><div class="form-field full"><label for="f-repeat-end">Repeat until (optional)</label><input class="form-control" id="f-repeat-end" name="recurrenceEnd" type="date" value="' + escapeHtml(item && item.recurrenceEnd || "") + '"></div><div class="form-field full"><label for="f-location">Location / link</label><input class="form-control" id="f-location" name="location" value="' + escapeHtml(item && item.location || "") + '" placeholder="Optional"></div><div class="form-field full"><label for="f-description">Notes</label><textarea class="form-control" id="f-description" name="description" placeholder="Optional notes…">' + escapeHtml(item && item.description || "") + '</textarea></div></div>' + formActions();
+          if (item) form.querySelector("#f-category").value = item.category || "Personal";
+          form.querySelector("#f-repeat").value = item && item.recurrence || "none";
+          const repeatSelect = form.querySelector("#f-repeat");
+          const daysWrap = form.querySelector("#weekly-days-wrap");
+          const endDateWrap = form.querySelector("#f-repeat-end").closest(".form-field");
+          const updateWeekdayVisibility = function () {
+            daysWrap.hidden = repeatSelect.value !== "weekly";
+            endDateWrap.hidden = repeatSelect.value === "none";
+          };
+          repeatSelect.addEventListener("change", updateWeekdayVisibility);
+          updateWeekdayVisibility();
+        } else if (type === "settings") {
+          title.textContent = "Customize Daybook";
+          description.textContent = "Change the app name, page text, colors, and font.";
+          const preferences = state.preferences;
+          const colors = preferences.colors;
+          form.innerHTML = '<div class="form-grid">' +
+            '<div class="form-field"><label for="f-brand-name">App name</label><input class="form-control" id="f-brand-name" name="brandName" maxlength="40" value="' + escapeHtml(preferences.brandName) + '"></div>' +
+            '<div class="form-field"><label for="f-brand-tagline">Sidebar tagline</label><input class="form-control" id="f-brand-tagline" name="brandTagline" maxlength="60" value="' + escapeHtml(preferences.brandTagline) + '"></div>' +
+            '<div class="form-field full"><label for="f-overview-title">Overview banner title</label><input class="form-control" id="f-overview-title" name="overviewTitle" maxlength="80" value="' + escapeHtml(preferences.overviewTitle) + '"></div>' +
+            '<div class="form-field full"><label for="f-overview-description">Overview description</label><textarea class="form-control" id="f-overview-description" name="overviewDescription" maxlength="180">' + escapeHtml(preferences.overviewDescription) + '</textarea></div>' +
+            '<div class="form-field"><label for="f-title-overview">Overview page title</label><input class="form-control" id="f-title-overview" name="pageTitleOverview" maxlength="50" value="' + escapeHtml(preferences.pageTitles.overview) + '"></div>' +
+            '<div class="form-field"><label for="f-title-calendar">Calendar page title</label><input class="form-control" id="f-title-calendar" name="pageTitleCalendar" maxlength="50" value="' + escapeHtml(preferences.pageTitles.calendar) + '"></div>' +
+            '<div class="form-field"><label for="f-title-assignments">Assignments page title</label><input class="form-control" id="f-title-assignments" name="pageTitleAssignments" maxlength="50" value="' + escapeHtml(preferences.pageTitles.assignments) + '"></div>' +
+            '<div class="form-field"><label for="f-title-courses">Courses page title</label><input class="form-control" id="f-title-courses" name="pageTitleCourses" maxlength="50" value="' + escapeHtml(preferences.pageTitles.courses) + '"></div>' +
+            '<div class="form-field"><label for="f-font">Font</label><select class="form-control" id="f-font" name="font"><option value="aptos">Aptos</option><option value="segoe">Segoe UI</option><option value="arial">Arial</option><option value="verdana">Verdana</option><option value="trebuchet">Trebuchet MS</option><option value="tahoma">Tahoma</option></select></div>' +
+            '<div class="form-field"><label for="f-accent-color">Accent color</label><input class="color-input" id="f-accent-color" name="accentColor" type="color" value="' + escapeHtml(colors.accent) + '"></div>' +
+            '<div class="form-field"><label for="f-background-color">Page background</label><input class="color-input" id="f-background-color" name="backgroundColor" type="color" value="' + escapeHtml(colors.background) + '"></div>' +
+            '<div class="form-field"><label for="f-surface-color">Card color</label><input class="color-input" id="f-surface-color" name="surfaceColor" type="color" value="' + escapeHtml(colors.surface) + '"></div>' +
+            '<div class="form-field"><label for="f-sidebar-color">Sidebar color</label><input class="color-input" id="f-sidebar-color" name="sidebarColor" type="color" value="' + escapeHtml(colors.sidebar) + '"></div>' +
+            '<div class="form-field"><label for="f-text-color">Text color</label><input class="color-input" id="f-text-color" name="textColor" type="color" value="' + escapeHtml(colors.text) + '"></div>' +
+            '</div><div class="form-actions"><button type="button" class="quiet-button" data-reset-preferences>Reset defaults</button><button type="button" class="quiet-button" data-cancel>Cancel</button><button type="submit" class="primary-button">Save changes</button></div>';
+          form.querySelector("#f-font").value = FONT_FAMILIES[preferences.font] ? preferences.font : "aptos";
+        } else if (type === "video") {
+          title.textContent = item ? "Edit YouTube video" : "Add YouTube video";
+          description.textContent = "Paste a YouTube video link to embed it on the overview page.";
+          form.innerHTML = '<div class="form-grid"><div class="form-field full"><label for="f-youtube-url">YouTube video URL *</label><input class="form-control" id="f-youtube-url" name="youtubeUrl" type="url" required value="' + escapeHtml(item && item.youtubeUrl || "") + '" placeholder="https://www.youtube.com/watch?v=…"><span class="form-hint">YouTube watch, short, shorts, or embed links are supported.</span></div><div class="form-field full"><label for="f-cadence">Schedule</label><select class="form-control" id="f-cadence" name="cadence"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div><div class="form-field full"><label for="f-title">Title (optional)</label><input class="form-control" id="f-title" name="title" maxlength="120" value="' + escapeHtml(item && item.title || "") + '" placeholder="e.g. Creator or video title"></div></div>' + formActions();
+          if (item) form.querySelector("#f-cadence").value = item.cadence === "daily" ? "daily" : "weekly";
+        } else {
+          title.textContent = item ? "Edit course" : "Add a course";
+          description.textContent = "Set up a home for class links, notes, and study materials.";
+          form.innerHTML = '<div class="form-grid"><div class="form-field full"><label for="f-name">Course name *</label><input class="form-control" id="f-name" name="name" required maxlength="100" value="' + escapeHtml(item && item.name || "") + '" placeholder="e.g. Introduction to Biology"></div><div class="form-field"><label for="f-code">Course code</label><input class="form-control" id="f-code" name="code" maxlength="30" value="' + escapeHtml(item && item.code || "") + '" placeholder="e.g. BIO 101"></div><div class="form-field"><label for="f-instructor">Instructor</label><input class="form-control" id="f-instructor" name="instructor" maxlength="80" value="' + escapeHtml(item && item.instructor || "") + '" placeholder="Name (optional)"></div><div class="form-field"><label for="f-canvas">Canvas link</label><input class="form-control" id="f-canvas" name="canvasUrl" type="url" value="' + escapeHtml(item && item.canvasUrl || "") + '" placeholder="https://…"></div><div class="form-field"><label for="f-learning">Learning Suite link</label><input class="form-control" id="f-learning" name="learningUrl" type="url" value="' + escapeHtml(item && item.learningUrl || "") + '" placeholder="https://…"></div><div class="form-field full"><label for="f-drive">Google Drive folder / notes link</label><input class="form-control" id="f-drive" name="driveUrl" type="url" value="' + escapeHtml(item && item.driveUrl || "") + '" placeholder="https://drive.google.com/…"></div><div class="form-field"><label for="f-color">Course color</label><input class="color-input" id="f-color" name="color" type="color" value="' + escapeHtml(item && item.color || palette[state.courses.length % palette.length]) + '"></div></div>' + formActions();
+        }
+        document.getElementById("modal-backdrop").classList.add("open");
+        setTimeout(function () { const first = form.querySelector("input:not([type=color]), select"); if (first) first.focus(); }, 30);
+      }
+      function formActions() { return '<div class="form-actions"><button type="button" class="quiet-button" data-cancel>Cancel</button><button type="submit" class="primary-button">Save</button></div>'; }
+      function closeModal() { document.getElementById("modal-backdrop").classList.remove("open"); editing = null; }
+      function submitForm(event) {
+        event.preventDefault();
+        const form = event.target;
+        const values = Object.fromEntries(new FormData(form).entries());
+        const wasEditing = Boolean(editing);
+        const type = editing ? editing.type : (form.querySelector('[name="date"]') ? "event" : form.querySelector('[name="brandName"]') ? "settings" : form.querySelector('[name="name"]') ? "course" : form.querySelector('[name="youtubeUrl"]') ? "video" : "assignment");
+        if (type === "assignment") {
+          const previous = editing ? state.assignments.find(function (a) { return a.id === editing.id; }) : null;
+          const assignment = Object.assign({ id: editing ? editing.id : uid(), done: false }, previous || {}, values);
+          assignment.estimate = values.estimate ? Number(values.estimate) : "";
+          assignment.type = assignmentTypes.includes(values.type) ? values.type : "homework";
+          const previousTasks = previous && Array.isArray(previous.subtasks) ? previous.subtasks : [];
+          const usedTaskIds = new Set();
+          assignment.subtasks = String(values.checklist || "").split(/\r?\n/).map(function (text) { return text.trim(); }).filter(Boolean).map(function (text) {
+            const existing = previousTasks.find(function (task) { return task.text === text && !usedTaskIds.has(task.id); });
+            if (existing) {
+              usedTaskIds.add(existing.id);
+              return { id: existing.id, text: text, done: Boolean(existing.done) };
+            }
+            return { id: uid(), text: text, done: false };
+          });
+          delete assignment.checklist;
+          const index = state.assignments.findIndex(function (a) { return a.id === assignment.id; });
+          if (index >= 0) state.assignments[index] = assignment; else state.assignments.push(assignment);
+        } else if (type === "event") {
+          const recurrence = values.recurrence === "daily" || values.recurrence === "weekly" ? values.recurrence : "none";
+          const recurrenceDays = recurrence === "weekly" ? Array.from(form.querySelectorAll('[name="recurrenceDay"]:checked')).map(function (input) { return Number(input.value); }) : [];
+          if (recurrence === "weekly" && !recurrenceDays.length) {
+            showToast("Select at least one weekday.");
+            form.querySelector('[name="recurrenceDay"]').focus();
+            return;
+          }
+          if (values.recurrenceEnd && values.recurrenceEnd < values.date) {
+            showToast("The repeat end date must be on or after the first event.");
+            form.querySelector("#f-repeat-end").focus();
+            return;
+          }
+          delete values.recurrenceDay;
+          values.recurrence = recurrence;
+          values.recurrenceDays = recurrenceDays;
+          values.recurrenceEnd = recurrence === "none" ? "" : values.recurrenceEnd || "";
+          const item = Object.assign({ id: editing ? editing.id : uid() }, editing ? state.events.find(function (e) { return e.id === editing.id; }) : {}, values);
+          const index = state.events.findIndex(function (e) { return e.id === item.id; });
+          if (index >= 0) state.events[index] = item; else state.events.push(item);
+          selectedDate = item.date;
+          const eventDate = parseDate(item.date);
+          if (eventDate) calendarMonth = new Date(eventDate.getFullYear(), eventDate.getMonth(), 1);
+        } else if (type === "video") {
+          const videoId = getYoutubeVideoId(values.youtubeUrl);
+          if (!videoId) {
+            showToast("Enter a valid YouTube video URL.");
+            document.getElementById("f-youtube-url").focus();
+            return;
+          }
+          const cadence = values.cadence === "daily" ? "daily" : "weekly";
+          const video = Object.assign({ id: editing ? editing.id : uid() }, editing ? state.videos.find(function (item) { return item.id === editing.id; }) : {}, values, {
+            videoId: videoId,
+            cadence: cadence,
+            title: values.title.trim() || (cadence === "daily" ? "Daily video" : "Weekly video")
+          });
+          const index = state.videos.findIndex(function (item) { return item.id === video.id; });
+          if (index >= 0) state.videos[index] = video; else state.videos.push(video);
+        } else if (type === "settings") {
+          const preferences = state.preferences;
+          preferences.brandName = values.brandName.trim() || DEFAULT_PREFERENCES.brandName;
+          preferences.brandTagline = values.brandTagline.trim();
+          preferences.overviewTitle = values.overviewTitle.trim() || DEFAULT_PREFERENCES.overviewTitle;
+          preferences.overviewDescription = values.overviewDescription.trim() || DEFAULT_PREFERENCES.overviewDescription;
+          preferences.pageTitles = {
+            overview: values.pageTitleOverview.trim() || DEFAULT_PREFERENCES.pageTitles.overview,
+            calendar: values.pageTitleCalendar.trim() || DEFAULT_PREFERENCES.pageTitles.calendar,
+            assignments: values.pageTitleAssignments.trim() || DEFAULT_PREFERENCES.pageTitles.assignments,
+            courses: values.pageTitleCourses.trim() || DEFAULT_PREFERENCES.pageTitles.courses
+          };
+          preferences.colors = {
+            accent: validColor(values.accentColor, DEFAULT_PREFERENCES.colors.accent),
+            background: validColor(values.backgroundColor, DEFAULT_PREFERENCES.colors.background),
+            surface: validColor(values.surfaceColor, DEFAULT_PREFERENCES.colors.surface),
+            sidebar: validColor(values.sidebarColor, DEFAULT_PREFERENCES.colors.sidebar),
+            text: validColor(values.textColor, DEFAULT_PREFERENCES.colors.text)
+          };
+          preferences.font = FONT_FAMILIES[values.font] ? values.font : DEFAULT_PREFERENCES.font;
+          saveState();
+          applyPreferences();
+        } else {
+          const course = Object.assign({ id: editing ? editing.id : uid(), files: [], notes: "" }, editing ? courseFor(editing.id) : {}, values);
+          const index = state.courses.findIndex(function (c) { return c.id === course.id; });
+          if (index >= 0) state.courses[index] = course; else state.courses.push(course);
+        }
+        saveState();
+        closeModal();
+        render();
+        showToast(wasEditing ? "Changes saved." : (type === "event" ? "Event added to your calendar." : type === "course" ? "Course added to your daybook." : type === "video" ? "YouTube video added." : type === "settings" ? "Customization saved." : "Assignment added."));
+      }
+      function confirmDelete(type, id, label) {
+        const event = type === "event" ? state.events.find(function (item) { return item.id === id; }) : null;
+        const recurringEvent = event && event.recurrence && event.recurrence !== "none";
+        const message = type === "course" ? 'Delete "' + label + '"? Its assignments will stay in your list without a course.' : recurringEvent ? 'Delete the repeating event "' + label + '" and all its dates? This can’t be undone.' : 'Delete "' + label + '"? This can’t be undone.';
+        if (!window.confirm(message)) return;
+        if (type === "assignment") state.assignments = state.assignments.filter(function (a) { return a.id !== id; });
+        else if (type === "event") state.events = state.events.filter(function (e) { return e.id !== id; });
+        else if (type === "video") state.videos = state.videos.filter(function (video) { return video.id !== id; });
+        else {
+          state.courses = state.courses.filter(function (c) { return c.id !== id; });
+          state.assignments.forEach(function (a) { if (a.courseId === id) a.courseId = ""; });
+        }
+        saveState(); render(); showToast(type === "course" ? "Course deleted." : type === "video" ? "Video removed." : "Removed from your daybook.");
+      }
+      function openQuickAdd() {
+        editing = null;
+        document.getElementById("modal-title").textContent = "What would you like to add?";
+        document.getElementById("modal-description").textContent = "Choose an item type.";
+        document.getElementById("modal-form").innerHTML = '<div style="display:grid;gap:9px"><button type="button" class="assignment-row" data-quick-type="assignment" style="border:0;text-align:left"><span class="nav-icon">☷</span><span class="assignment-info"><strong>Assignment</strong><span>Deadline, score, estimate, and details</span></span><span>→</span></button><button type="button" class="assignment-row" data-quick-type="event" style="border:0;text-align:left"><span class="nav-icon">☀</span><span class="assignment-info"><strong>Life event</strong><span>Plans, appointments, shifts, and more</span></span><span>→</span></button><button type="button" class="assignment-row" data-quick-type="course" style="border:0;text-align:left"><span class="nav-icon">▤</span><span class="assignment-info"><strong>Course</strong><span>Links, class notes, and study materials</span></span><span>→</span></button><button type="button" class="assignment-row" data-quick-type="video" style="border:0;text-align:left"><span class="nav-icon">▶</span><span class="assignment-info"><strong>YouTube video</strong><span>Embed a daily or weekly vlog</span></span><span>→</span></button></div>';
+        document.getElementById("modal-backdrop").classList.add("open");
+      }
+      function downloadBlob(name, blob) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url; link.download = name; link.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      function exportData() {
+        downloadBlob("daybook-backup-" + dateKey(today) + ".json", new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+        showToast("Your daybook backup has been downloaded.");
+      }
+      function openFileDB() {
+        return new Promise(function (resolve, reject) {
+          if (!("indexedDB" in window)) { reject(new Error("File storage is not available in this browser.")); return; }
+          const request = indexedDB.open("daybook-files", 1);
+          request.onupgradeneeded = function () { request.result.createObjectStore("attachments", { keyPath: "id" }); };
+          request.onsuccess = function () { resolve(request.result); };
+          request.onerror = function () { reject(request.error || new Error("Could not open file storage.")); };
+        });
+      }
+      async function attachFiles(course, fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        try {
+          const db = await openFileDB();
+          for (const file of files) {
+            const id = uid();
+            await new Promise(function (resolve, reject) {
+              const tx = db.transaction("attachments", "readwrite");
+              tx.objectStore("attachments").put({ id: id, name: file.name, type: file.type || "application/octet-stream", blob: file });
+              tx.oncomplete = resolve; tx.onerror = function () { reject(tx.error || new Error("Could not save attachment.")); };
+            });
+            course.files = course.files || [];
+            course.files.push({ id: id, name: file.name, type: file.type || "application/octet-stream" });
+          }
+          db.close(); saveState(); renderCourses(); showToast(files.length + " file" + (files.length === 1 ? "" : "s") + " attached.");
+        } catch (error) { console.error("Could not attach file:", error); showToast("Couldn’t save that file. Check available browser storage."); }
+      }
+      async function removeCourseFile(course, fileId) {
+        if (!window.confirm("Remove this study material from the course?")) return;
+        course.files = (course.files || []).filter(function (file) { return file.id !== fileId; });
+        saveState();
+        try {
+          const db = await openFileDB();
+          await new Promise(function (resolve, reject) {
+            const tx = db.transaction("attachments", "readwrite");
+            tx.objectStore("attachments").delete(fileId);
+            tx.oncomplete = resolve; tx.onerror = function () { reject(tx.error || new Error("Could not remove attachment.")); };
+          });
+          db.close();
+        } catch (error) { console.error("Could not remove stored file:", error); }
+        renderCourses();
+      }
+      async function openCourseFile(fileId) {
+        try {
+          const db = await openFileDB();
+          const record = await new Promise(function (resolve, reject) {
+            const request = db.transaction("attachments", "readonly").objectStore("attachments").get(fileId);
+            request.onsuccess = function () { resolve(request.result); };
+            request.onerror = function () { reject(request.error || new Error("Could not read attachment.")); };
+          });
+          db.close();
+          if (!record) { showToast("That file isn’t available in this browser anymore."); return; }
+          const url = URL.createObjectURL(record.blob);
+          const opened = window.open(url, "_blank", "noopener");
+          if (!opened) downloadBlob(record.name, record.blob);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        } catch (error) { console.error("Could not open stored file:", error); showToast("Couldn’t open that file."); }
+      }
+      function renderFocusOptions() {
+        const select = document.getElementById("focus-assignment");
+        const available = sortedAssignments(state.assignments.filter(function (assignment) { return !assignment.done; }));
+        if (!available.some(function (assignment) { return assignment.id === focusAssignmentId; })) focusAssignmentId = "";
+        select.innerHTML = '<option value="">General study</option>' + available.map(function (assignment) {
+          return '<option value="' + escapeHtml(assignment.id) + '">' + escapeHtml(assignment.title) + ' · ' + escapeHtml(courseName(assignment.courseId)) + '</option>';
+        }).join("");
+        select.value = focusAssignmentId;
+        select.disabled = focusSessionActive;
+        document.getElementById("focus-duration").disabled = focusSessionActive;
+        if (!focusSessionActive) updateFocusDescription();
+      }
+      function updateFocusDescription() {
+        const assignment = state.assignments.find(function (item) { return item.id === focusAssignmentId && !item.done; });
+        document.getElementById("timer-heading").textContent = "Focus session";
+        document.getElementById("timer-subtitle").textContent = assignment
+          ? "Task: " + assignment.title + " · " + courseName(assignment.courseId)
+          : focusDurationMinutes + "-minute session for general study.";
+      }
+      function startFocusTimer() {
+        if (timerSeconds <= 0) timerSeconds = focusDurationMinutes * 60;
+        if (!focusSessionActive) activeFocusAssignmentId = focusAssignmentId;
+        focusSessionActive = true;
+        timerInterval = setInterval(timerTick, 1000);
+        document.getElementById("timer-start").textContent = "Pause";
+        const activeAssignment = state.assignments.find(function (item) { return item.id === activeFocusAssignmentId; });
+        document.getElementById("timer-heading").textContent = activeAssignment ? "Focusing: " + activeAssignment.title : "Focus session in progress";
+        document.getElementById("timer-subtitle").textContent = focusDurationMinutes + "-minute session.";
+        renderFocusOptions();
+      }
+      function startAssignmentFocus(id) {
+        const assignment = state.assignments.find(function (item) { return item.id === id && !item.done; });
+        if (!assignment) return;
+        if (focusSessionActive && timerSeconds < focusDurationMinutes * 60 && !window.confirm("Start a new session and reset the current timer?")) return;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        focusSessionActive = false;
+        activeFocusAssignmentId = "";
+        focusAssignmentId = assignment.id;
+        focusDurationMinutes = 25;
+        document.getElementById("focus-duration").value = "25";
+        timerSeconds = focusDurationMinutes * 60;
+        updateTimer();
+        navigate("overview");
+        startFocusTimer();
+        document.getElementById("timer-card").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      function resetFocusTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        focusSessionActive = false;
+        activeFocusAssignmentId = "";
+        timerSeconds = focusDurationMinutes * 60;
+        updateTimer();
+        document.getElementById("timer-start").textContent = "Start focus";
+        renderFocusOptions();
+      }
+      function timerTick() {
+        timerSeconds--;
+        if (timerSeconds <= 0) {
+          clearInterval(timerInterval); timerInterval = null; timerSeconds = 0;
+          const completedAssignment = state.assignments.find(function (item) { return item.id === activeFocusAssignmentId; });
+          if (completedAssignment) {
+            completedAssignment.focusMinutes = (Number(completedAssignment.focusMinutes) || 0) + focusDurationMinutes;
+            saveState();
+          }
+          const completedTitle = completedAssignment ? completedAssignment.title : "";
+          focusSessionActive = false;
+          activeFocusAssignmentId = "";
+          document.getElementById("timer-start").textContent = "Start focus";
+          render();
+          document.getElementById("timer-heading").textContent = "Focus session complete";
+          document.getElementById("timer-subtitle").textContent = completedTitle ? focusDurationMinutes + " minutes logged for " + completedTitle + "." : "Session complete.";
+          showToast(completedTitle ? focusDurationMinutes + " focus minutes logged for " + completedTitle + "." : "Focus session complete.");
+        }
+        updateTimer();
+      }
+      function updateTimer() {
+        document.getElementById("timer-display").textContent = String(Math.floor(timerSeconds / 60)).padStart(2, "0") + ":" + String(timerSeconds % 60).padStart(2, "0");
+      }
+
+      document.addEventListener("click", function (event) {
+        const focusButton = event.target.closest("[data-focus-id]");
+        if (focusButton) startAssignmentFocus(focusButton.dataset.focusId);
+        const resetPreferences = event.target.closest("[data-reset-preferences]");
+        if (resetPreferences) {
+          if (!window.confirm("Reset custom text, colors, and font to the defaults?")) return;
+          state.preferences = JSON.parse(JSON.stringify(DEFAULT_PREFERENCES));
+          saveState();
+          applyPreferences();
+          render();
+          openModal("settings");
+          showToast("Customization reset.");
+        }
+        const viewButton = event.target.closest("[data-view]");
+        if (viewButton) navigate(viewButton.dataset.view);
+        const goButton = event.target.closest("[data-go]");
+        if (goButton) navigate(goButton.dataset.go);
+        const modalButton = event.target.closest("[data-open-modal]");
+        if (modalButton) openModal(modalButton.dataset.openModal);
+        const cancel = event.target.closest("[data-cancel]");
+        if (cancel) closeModal();
+        const quickType = event.target.closest("[data-quick-type]");
+        if (quickType) openModal(quickType.dataset.quickType);
+        const eventAction = event.target.closest("[data-event-action]");
+        if (eventAction) {
+          const row = eventAction.closest("[data-event-id]");
+          const item = row && state.events.find(function (e) { return e.id === row.dataset.eventId; });
+          if (item && eventAction.dataset.eventAction === "edit") openModal("event", item);
+          else if (item && eventAction.dataset.eventAction === "delete") confirmDelete("event", item.id, item.title);
+        }
+        const videoAction = event.target.closest("[data-video-action]");
+        if (videoAction) {
+          const card = videoAction.closest("[data-video-id]");
+          const video = card && state.videos.find(function (item) { return item.id === card.dataset.videoId; });
+          if (video && videoAction.dataset.videoAction === "edit") openModal("video", video);
+          else if (video && videoAction.dataset.videoAction === "delete") confirmDelete("video", video.id, video.title);
+        }
+      });
+      document.getElementById("customize-button").addEventListener("click", function () { openModal("settings"); });
+      document.getElementById("quick-add-button").addEventListener("click", openQuickAdd);
+      document.getElementById("export-button").addEventListener("click", exportData);
+      document.getElementById("modal-close").addEventListener("click", closeModal);
+      document.getElementById("modal-backdrop").addEventListener("click", function (event) { if (event.target.id === "modal-backdrop") closeModal(); });
+      document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeModal(); });
+      document.getElementById("modal-form").addEventListener("submit", submitForm);
+      document.getElementById("prev-month").addEventListener("click", function () { calendarMonth.setMonth(calendarMonth.getMonth() - 1); renderCalendar(); });
+      document.getElementById("next-month").addEventListener("click", function () { calendarMonth.setMonth(calendarMonth.getMonth() + 1); renderCalendar(); });
+      document.getElementById("today-button").addEventListener("click", function () { calendarMonth = new Date(today.getFullYear(), today.getMonth(), 1); selectedDate = dateKey(today); renderCalendar(); });
+      document.getElementById("assignment-search").addEventListener("input", renderAssignments);
+      document.getElementById("course-filter").addEventListener("change", renderAssignments);
+      document.getElementById("type-filter").addEventListener("change", renderAssignments);
+      document.getElementById("status-filter").addEventListener("change", renderAssignments);
+      document.querySelectorAll("[data-group]").forEach(function (button) { button.addEventListener("click", function () { groupBy = button.dataset.group; document.querySelectorAll("[data-group]").forEach(function (b) { b.classList.toggle("active", b === button); }); renderAssignments(); }); });
+      document.getElementById("focus-assignment").addEventListener("change", function (event) {
+        focusAssignmentId = event.currentTarget.value;
+        updateFocusDescription();
+      });
+      document.getElementById("focus-duration").addEventListener("change", function (event) {
+        focusDurationMinutes = Number(event.currentTarget.value);
+        timerSeconds = focusDurationMinutes * 60;
+        updateTimer();
+        updateFocusDescription();
+      });
+      document.getElementById("timer-start").addEventListener("click", function (event) {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; event.currentTarget.textContent = "Resume"; }
+        else startFocusTimer();
+      });
+      document.getElementById("timer-reset").addEventListener("click", resetFocusTimer);
+      document.getElementById("course-grid").addEventListener("click", function (event) {
+        const chip = event.target.closest(".resource-chip");
+        if (chip && !event.target.closest("button")) openCourseFile(chip.querySelector("[data-file-delete]") ? chip.querySelector("[data-file-delete]").dataset.fileDelete : "");
+      });
+      setupSidebarResize();
+      applyPreferences();
+      setHeader();
+      render();
+    })();
+  </script>
+</body>
+</html>
